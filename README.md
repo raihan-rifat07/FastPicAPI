@@ -1,13 +1,14 @@
-# FastPicAPI v1.0.0
+# FastPicAPI v1.1.0
 
-FastPic (fastpic.org) guest image hosting — full reverse engineering, **no API key, no account**. Same UI as the site, EN/RU toggle.
+FastPic (fastpic.org) guest image hosting — full reverse engineering, **no API key, no account**. Polished Sfile-style UI, EN/RU toggle.
 
 ## What it does
 
 - **Upload from computer** — up to 30 images at once (gif, jpeg, png, webp, bmp, avif, jxl; max 25 MB each)
 - **Upload from URL** — paste up to 30 image links (max 10 MB each)
 - **All fastpic options** — preview caption (size/text/filename/none), preview size, resize (150–800), rotate, optimize to JPEG, **Poster** (hotlink without restrictions)
-- **Result codes per image** — direct link, preview BBCode, full-image BBCode, Markdown + summary links block (like the site)
+- **Result codes per image** — direct link, preview BBCode, full-image BBCode, **HTML embed**, Markdown + summary links block (like the site)
+- **Drag & drop** upload, per-file remove, progress bar, settings saved in the browser (like the site's cookie), dismissible hotlink warning
 - **My uploads** — your uploads from this browser (site keeps the list 1 week), select & delete
 - **Rules / About / FP Uploader** pages, API docs section
 
@@ -22,7 +23,7 @@ GET  /api/v1/limits        limits & formats
 GET  /api/v1/system/health health check
 ```
 
-Each uploaded item: `{ hash, server, direct, thumb, view, bbcode_thumb, bbcode_big, markdown }`.
+Each uploaded item: `{ hash, server, direct, thumb, view, bbcode_thumb, bbcode_big, html, markdown, filename }`.
 
 ## How fastpic works (mapped live 2026-11-30)
 

@@ -4,103 +4,148 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>FastPic — Upload images</title>
+<meta name="description" content="FastPic — fast, free image hosting. Upload up to 30 images, no account, no API key. Direct links, BBCode, HTML and Markdown codes.">
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
-<div id="mainContainer">
-  <nav class="navbar">
-    <a class="logo" href="/"><img src="/logo.svg" alt="" width="30" height="30"><span>FastPic</span></a>
-    <div class="nav-links">
-      <a href="/" data-i18n="nav_home">Home</a>
+<header class="nav">
+  <div class="container nav-inner">
+    <a class="logo" href="/"><img src="/logo.svg" alt="" width="32" height="32"><span>FastPic</span></a>
+    <nav class="nav-links">
+      <a href="#upload" data-i18n="nav_upload">Upload</a>
+      <a href="#my" data-i18n="nav_my">My uploads</a>
       <a href="#rules" data-i18n="nav_rules">Rules</a>
       <a href="#about" data-i18n="nav_about">About</a>
       <a href="#uploader" data-i18n="nav_uploader">FP Uploader</a>
-      <a href="#my" data-i18n="nav_my">My uploads</a>
-    </div>
+      <a href="#api">API</a>
+    </nav>
     <div class="nav-right">
       <span class="fp-lang"><a href="#" id="lang-en" class="fp-lang-cur">EN</a> · <a href="#" id="lang-ru" class="fp-lang-alt">RU</a></span>
-      <span class="fp-new">New version — <a href="#my">try it</a></span>
+      <a class="nav-cta" href="#upload" data-i18n="nav_cta">Upload an image</a>
     </div>
-  </nav>
+  </div>
+</header>
 
-  <div class="center" id="load-area">
-    <h3>Image and picture hosting</h3>
-    <h4 data-i18n="upload_title">Upload</h4>
+<main>
+  <section class="hero">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">fastpic.org · <span data-i18n="hero_eyebrow">free image hosting</span></p>
+        <h1><span data-i18n="hero_h1a">Upload an image.</span><br><em data-i18n="hero_h1b">Share it anywhere.</em></h1>
+        <p class="hero-sub" data-i18n="hero_sub">FastPic is a specialized host for screenshots, posters and photos you share on forums, blogs and messengers. No account, no API key — pick a file and get a link.</p>
+        <div class="hero-badges">
+          <span class="badge" data-i18n="badge_noacc">No account</span>
+          <span class="badge" data-i18n="badge_nokey">No API key</span>
+          <span class="badge">30 files</span>
+          <span class="badge">25 MB</span>
+          <span class="badge">gif · jpeg · png · webp · bmp · avif · jxl</span>
+        </div>
+        <div class="hero-links">
+          <a href="#my" data-i18n="hero_my">My uploads →</a>
+          <a href="#rules" data-i18n="hero_rules">Rules →</a>
+        </div>
+      </div>
 
-    <div class="upload_settings">
-      <a href="#" id="add_field" class="jslink" data-i18n="add_field">[ add field ]</a>
-      <a href="#" id="switch_to_upload" class="jslink" data-i18n="from_pc">[ from computer ]</a>
-      <a href="#" id="switch_to_copy" class="jslink" data-i18n="from_url">[ from URL ]</a>
-    </div>
+      <div class="upload-card" id="upload">
+        <div class="card-head">
+          <h2 data-i18n="upload_title">Upload</h2>
+          <span class="card-head-note" data-i18n="card_note">up to 30 files</span>
+        </div>
 
-    <div id="fileInputs">
-      <input type="file" id="fileInput" accept="image/*" multiple>
-      <div id="fileList" class="file-list"></div>
-      <div id="urlInputs" style="display:none">
-        <p id="textarea_msg">Enter up to 30 links, one per line</p>
-        <textarea id="urlTextarea" rows="4" placeholder="https://example.com/image.jpg"></textarea>
+        <div class="mode-tabs">
+          <button type="button" id="switch_to_upload" class="mode-tab active" data-i18n="from_pc">From computer</button>
+          <button type="button" id="switch_to_copy" class="mode-tab" data-i18n="from_url">From URL</button>
+        </div>
+
+        <div id="dropzone" class="dropzone">
+          <input type="file" id="fileInput" accept="image/*" multiple>
+          <div class="dz-icon">↑</div>
+          <p class="dz-title" data-i18n="dz_title">Drop images here, or click to browse</p>
+          <p class="dz-sub" data-i18n="dz_sub">gif, jpeg, png, webp, bmp, avif, jxl · max 25 MB each</p>
+          <div id="fileList" class="file-list"></div>
+        </div>
+        <div id="urlInputs" class="url-inputs" style="display:none">
+          <p id="textarea_msg" data-i18n="url_hint">Enter up to 30 links, one per line</p>
+          <textarea id="urlTextarea" rows="4" placeholder="https://example.com/image.jpg"></textarea>
+        </div>
+        <div class="add-field-row"><a href="#" id="add_field" class="jslink" data-i18n="add_field">[ add field ]</a></div>
+
+        <div class="links-row">
+          <a class="jslink" id="limitsToggle"><b data-i18n="view_limits">[ view limits ]</b></a>
+          <a href="#" class="jslink" id="offEffects" data-i18n="off_effects">[ turn off all effects ]</a>
+        </div>
+        <div id="uploadLimits" class="limits" style="display:none">
+          <div><span data-i18n="limits_formats">Supported formats:</span> <b>gif, jpeg, png, webp, bmp, avif, jxl</b></div>
+          <div><span data-i18n="limits_count">Maximum number of files per upload:</span> <b>30</b></div>
+          <div><span data-i18n="limits_url">Maximum file size for «from URL» upload:</span> <b>10 MB</b></div>
+          <div><span data-i18n="limits_size">Maximum size of an uploaded image:</span> <b>25 MB</b></div>
+          <div><span data-i18n="limits_preview">Maximum preview size:</span> <b>400 px</b></div>
+          <p class="hotlink-note" data-i18n="limits_hotlink">If the resulting image is larger than 512 KB or its total pixel count is above 1.164 megapixels, it can be embedded only through the preview link.</p>
+        </div>
+
+        <div class="hotlink-banner" id="hotlinkBanner">
+          <span data-i18n="hotlink_warn">Big images can only be embedded through a preview link — tick <b>Poster</b> below for hotlinking without restrictions.</span>
+          <button type="button" id="hotlinkDismiss" aria-label="Dismiss">×</button>
+        </div>
+
+        <details class="opts" open>
+          <summary data-i18n="opts_title">Upload settings</summary>
+          <fieldset>
+            <legend data-i18n="preview">Preview</legend>
+            <label><input type="radio" name="check_thumb" value="size" checked> <span data-i18n="pv_size">Print image dimensions</span></label>
+            <label><input type="radio" name="check_thumb" value="text"> <span data-i18n="pv_caption">Caption</span></label>
+            <input type="text" id="thumb_text" value="Enlarge" class="inline-text">
+            <label><input type="radio" name="check_thumb" value="filename"> <span data-i18n="pv_filename">Print file name</span></label>
+            <label><input type="radio" name="check_thumb" value="no"> <span data-i18n="pv_none">No caption</span></label>
+            <div class="row">
+              <span data-i18n="pv_size_px">Preview size</span>
+              <input type="text" id="thumb_size" value="150" maxlength="3" class="num"> px
+              <label><input type="checkbox" id="thumb_vertical"> <span data-i18n="pv_height">by height</span></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend data-i18n="image">Image</legend>
+            <div class="row">
+              <label><input type="checkbox" id="check_resize"> <span data-i18n="img_resize">Resize down to</span></label>
+              <select id="resize_helper">
+                <option value="150">150</option><option value="320">320</option>
+                <option value="500" selected>500 (standard)</option>
+                <option value="640">640 (screenshot)</option><option value="800">800 (cover)</option>
+              </select>
+              <input type="text" id="orig_resize" value="500" class="num">
+            </div>
+            <div class="row">
+              <label><input type="checkbox" id="check_rotate"> <span data-i18n="img_rotate">Rotate by</span></label>
+              <select id="orig_rotate">
+                <option value="0" selected>0°</option><option value="270">90° counter-clockwise</option>
+                <option value="180">180°</option><option value="90">90° clockwise</option>
+              </select>
+            </div>
+            <div class="row">
+              <label><input type="checkbox" id="check_opt"> <span data-i18n="img_opt">Optimize to JPEG</span> [ <small data-i18n="img_quality">quality</small></label>
+              <input type="text" id="jpeg_quality" value="75" maxlength="2" class="num"> ]
+            </div>
+            <div class="row poster-row">
+              <label><input type="checkbox" id="check_poster"> Poster <span class="new-tag">new!</span></label>
+              <span class="hint" data-i18n="poster_tip">Hotlink without restrictions — the image is scaled down to fit the limits. Not remembered for later uploads.</span>
+            </div>
+          </fieldset>
+        </details>
+
+        <button id="uploadButton" data-i18n="upload_btn">Upload</button>
+        <div class="progress" id="progress" style="display:none"><div class="progress-bar" id="progressBar"></div></div>
+        <div id="uploadStatus" class="status"></div>
       </div>
     </div>
+  </section>
 
-    <div class="dCenter links-row">
-      <a class="jslink" id="limitsToggle"><b data-i18n="view_limits">[ view limits ]</b></a>
-      <a href="#" class="jslink" id="offEffects" data-i18n="off_effects">[ turn off all effects ]</a>
-    </div>
-    <p id="uploadLimits" style="display:none">
-      <span data-i18n="limits_formats">Supported formats:</span> <b>gif, jpeg, png, webp, bmp, avif, jxl</b><br>
-      <span data-i18n="limits_count">Maximum number of files per upload:</span> <b>30</b><br>
-      <span data-i18n="limits_url">Maximum file size for «from URL» upload:</span> <b>10 MB</b><br>
-      <span data-i18n="limits_size">Maximum size of an uploaded image:</span> <b>25 MB</b><br>
-      <span data-i18n="limits_preview">Maximum preview size:</span> <b>400 px</b><br><br>
-      <span style="color:darkred" data-i18n="limits_hotlink">If the resulting image is larger than 512 KB or its total pixel count is above 1.164 megapixels, it can be embedded only through the preview link.</span>
-    </p>
-
-    <div id="settings">
-      <fieldset>
-        <legend data-i18n="preview">Preview</legend>
-        <label><input type="radio" name="check_thumb" value="size" checked> <span data-i18n="pv_size">Print image dimensions</span></label><br>
-        <label><input type="radio" name="check_thumb" value="text"> <span data-i18n="pv_caption">Caption</span></label>
-        <input type="text" id="thumb_text" value="Enlarge"><br>
-        <label><input type="radio" name="check_thumb" value="filename"> <span data-i18n="pv_filename">Print file name</span></label><br>
-        <label><input type="radio" name="check_thumb" value="no"> <span data-i18n="pv_none">No caption</span></label><br>
-        <div class="preview-size">
-          <span data-i18n="pv_size_px">Preview size</span>
-          <input type="text" id="thumb_size" value="150" maxlength="3"> px
-          <label><input type="checkbox" id="thumb_vertical"> <span data-i18n="pv_height">by height</span></label>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend data-i18n="image">Image</legend>
-        <label><input type="checkbox" id="check_resize"> <span data-i18n="img_resize">Resize down to</span></label>
-        <select id="resize_helper">
-          <option value="150">150</option><option value="320">320</option>
-          <option value="500" selected>500 (standard)</option>
-          <option value="640">640 (screenshot)</option><option value="800">800 (cover)</option>
-        </select>
-        <input type="text" id="orig_resize" value="500"><br>
-        <label><input type="checkbox" id="check_rotate"> <span data-i18n="img_rotate">Rotate by</span></label>
-        <select id="orig_rotate">
-          <option value="0" selected>0°</option><option value="270">90° counter-clockwise</option>
-          <option value="180">180°</option><option value="90">90° clockwise</option>
-        </select><br>
-        <div class="optimization">
-          <label><input type="checkbox" id="check_opt"> <span data-i18n="img_opt">Optimize to JPEG</span> [ <small data-i18n="img_quality">quality</small></label>
-          <input type="text" id="jpeg_quality" value="75" maxlength="2"> ]
-        </div>
-        <div class="poster"><label><input type="checkbox" id="check_poster"> Poster</label>
-          <span class="tooltip" data-i18n="poster_tip">Check this if you want the resulting image to be available for hotlinking (without restrictions). The image will be scaled down to fit the limits.</span>
-        </div>
-      </fieldset>
-    </div>
-
-    <button id="uploadButton" data-i18n="upload_btn">Upload</button>
-    <div id="uploadStatus" class="status"></div>
+  <section class="container results-wrap">
     <div id="results"></div>
-    <div id="summaryLinks" style="display:none"><h2>Summary links</h2><ul id="summaryList"></ul></div>
-  </div>
+    <div id="summaryLinks" style="display:none"><h2 data-i18n="summary_title">Summary links</h2><ul id="summaryList"></ul></div>
+  </section>
 
-  <section id="my" class="page-section">
+  <section id="my" class="container page-section">
     <h2 data-i18n="my_title">My uploads</h2>
     <p class="muted" data-i18n="my_note">Images uploaded from this browser, kept for a week after upload. Select and delete the ones you no longer need.</p>
     <div class="my-actions">
@@ -112,26 +157,33 @@
     <div id="myGrid" class="my-grid"><p class="muted">Loading…</p></div>
   </section>
 
-  <section id="rules" class="page-section">
+  <section class="container features">
+    <div class="feature-card"><h3 data-i18n="f1t">Fast by design</h3><p data-i18n="f1b">Built for forums: small files, quick links, and a hotlink limit that keeps pages light.</p></div>
+    <div class="feature-card"><h3 data-i18n="f2t">Every code you need</h3><p data-i18n="f2b">Direct link, forum BBCode (preview or full image), HTML embed and Markdown — ready to paste.</p></div>
+    <div class="feature-card"><h3 data-i18n="f3t">Poster mode</h3><p data-i18n="f3b">Need a hotlink without the size limit? Poster scales the image down to the limits and lifts the restriction.</p></div>
+    <div class="feature-card"><h3 data-i18n="f4t">Your uploads, for a week</h3><p data-i18n="f4b">My uploads lists everything from this browser for 7 days — select and delete in one click.</p></div>
+  </section>
+
+  <section id="rules" class="container page-section">
     <h2 data-i18n="rules_title">Rules of use</h2>
     <p>FastPic is an image hosting and quick publishing service for screenshots, posters, photos and other graphics shared on forums, blogs, messengers and social networks.</p>
     <p><b>What is forbidden, without exception:</b> sexual exploitation of minors in any form; intimate images published without the depicted person's consent; sexual acts with animals or animal cruelty; real violence for shock value; terrorism propaganda; hate materials; third-party personal data without consent; malware, phishing and fraud; copyrighted material without permission; spam and mass automated uploads; using the service as a file exchange, CDN or free hosting for third-party sites.</p>
     <p>Complaints about images: <a href="mailto:info@fastpic.org">info@fastpic.org</a>; copyright (DMCA): <a href="mailto:dmca@fastpic.org">dmca@fastpic.org</a>. Confirmed violations are removed; deleted images also disappear from the cache.</p>
   </section>
 
-  <section id="about" class="page-section">
+  <section id="about" class="container page-section">
     <h2 data-i18n="about_title">About the service</h2>
     <p>FastPic is a specialized project for hosting screenshots, posters and other images you may need when creating forum topics and messages. To stay fast, it has limits — see “view limits” above. The <b>hotlink limit</b> means images over the size or resolution limits can only be embedded through a preview link, which keeps the service fast and your topics light. Tick “Optimize to JPEG” whenever you can.</p>
-    <p>There is no registration in the classic version: the hosting was made for forums, where finding your images in your own posts is easy. Viewing and deleting an image in “My uploads” is limited to one week from the upload date.</p>
+    <p>There is no registration in the classic version: the hosting was made for forums, where finding your images in your own posts is easy. Viewing and deleting an image in “My uploads” is limited to one week from the upload date. The new version (registration and albums) is optional and not required.</p>
   </section>
 
-  <section id="uploader" class="page-section">
+  <section id="uploader" class="container page-section">
     <h2>FP Uploader</h2>
     <p>The desktop uploader for the service — upload from your computer or from the internet, take screenshots (full screen, window, or selected area) and keep a history of uploaded images.</p>
     <p><a class="btn" href="https://static.fastpic.ru/FastPicUploader.apk" target="_blank" rel="noreferrer">Download FP Uploader (Android APK)</a></p>
   </section>
 
-  <section id="api" class="page-section">
+  <section id="api" class="container page-section">
     <h2>API</h2>
     <pre class="code">POST /api/v1/upload        multipart file[] (max 30) + options
 POST /api/v1/upload/url    {"urls": ["https://..."], ...options}
@@ -143,17 +195,18 @@ GET  /api/v1/system/health health check
 Options: check_thumb=size|text|filename|no, thumb_text, thumb_size (≤400),
 check_thumb_size_vertical, check_orig_resize + orig_resize (150/320/500/640/800),
 check_orig_rotate + orig_rotate (0/90/180/270), check_optimization + jpeg_quality,
-check_poster (hotlink without restrictions, image scaled to the limits).</pre>
+check_poster (hotlink without restrictions, image scaled to the limits).
+Each item: { hash, server, direct, thumb, view, bbcode_thumb, bbcode_big,
+html, markdown, filename }.</pre>
   </section>
-</div>
+</main>
 
-<div id="footerContainer">
-  <div class="footer">
-    FastPic (free hosting for your images) — fast and free image hosting. © fastpic.org, 2026.<br>
-    Advertising and complaints: <a href="mailto:info@fastpic.org">info@fastpic.org</a>. DMCA: <a href="mailto:dmca@fastpic.org">dmca@fastpic.org</a>.
-    · <a href="https://fastpic.org/" target="_blank" rel="noreferrer">fastpic.org ↗</a>
+<footer>
+  <div class="container footer-inner">
+    <div>FastPic (free hosting for your images) — fast and free image hosting. © fastpic.org, 2026.</div>
+    <div>Advertising and complaints: <a href="mailto:info@fastpic.org">info@fastpic.org</a> · DMCA: <a href="mailto:dmca@fastpic.org">dmca@fastpic.org</a> · <a href="https://fastpic.org/" target="_blank" rel="noreferrer">fastpic.org ↗</a></div>
   </div>
-</div>
+</footer>
 <script src="/js/app.js"></script>
 </body>
 </html>

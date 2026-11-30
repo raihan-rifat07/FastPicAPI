@@ -116,12 +116,16 @@ function appendFields(form, fields) {
 /** Parse a fastpic session result page into per-image link bundles. */
 export function parseSession(html) {
   const values = [];
-  for (const m of html.matchAll(/<input[^>]*value="([^"]*fastpic[^"]*)"[^>]*>/gi)) {
-    values.push(m[1].replace(/&amp;/g, "&"));
+  // The HTML-embed input uses single quotes and its value contains '>' chars
+  // (<a href="..."><img ...>), so match <input> tags quote-aware, not [^>]*>.
+  for (const m of html.matchAll(/<input(?:\s+(?:[^>"']|"[^"]*"|'[^']*')*?)>/gi)) {
+    const vm = /value=(?:"([^"]*)"|'([^']*)')/.exec(m[0]);
+    const v = vm ? (vm[1] ?? vm[2] ?? "") : "";
+    if (v.includes("fastpic")) values.push(v.replace(/&amp;/g, "&").replace(/&quot;/g, '"'));
   }
   const items = [];
-  for (let i = 0; i + 3 < values.length; i += 4) {
-    const [direct, bbThumb, bbBig, markdown] = values.slice(i, i + 4);
+  for (let i = 0; i + 4 < values.length; i += 5) {
+    const [direct, bbThumb, bbBig, htmlEmbed, markdown] = values.slice(i, i + 5);
     if (!direct.startsWith("http")) continue;
     const thumbM = /https?:\/\/[a-z0-9]+\.fastpic\.(?:org|ru)\/thumb\/[^"'\s\][]+/.exec(bbThumb || "");
     const viewM = /https?:\/\/fastpic\.org\/view\/[^"'\s\]\)]+/.exec(markdown || bbThumb || "");
@@ -135,6 +139,7 @@ export function parseSession(html) {
       view: viewM ? viewM[0] : null,
       bbcode_thumb: bbThumb || null,
       bbcode_big: bbBig || null,
+      html: htmlEmbed || null,
       markdown: markdown || null,
     });
   }

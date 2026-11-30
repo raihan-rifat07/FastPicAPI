@@ -26,6 +26,8 @@ test("parseSession: single upload (real captured page)", () => {
   assert.equal(it.thumb, "https://i129.fastpic.org/thumb/2026/1130/8d/f10a63b996add78c2c7d1f776e7d418d.jpeg");
   assert.equal(it.view, "https://fastpic.org/view/129/2026/1130/f10a63b996add78c2c7d1f776e7d418d.png.html");
   assert.match(it.bbcode_thumb, /^\[URL=.*\[IMG\]https:\/\/i129\.fastpic\.org\/thumb\//);
+  assert.match(it.html, /^<a href="https:\/\/fastpic\.org\/view\//);
+  assert.ok(it.html.includes('<img src="https://i129.fastpic.org/thumb/'));
   assert.match(it.markdown, /^\[!\[FastPic\.Org\]\(https:\/\/i129\.fastpic\.org\/thumb\//);
 });
 
@@ -36,7 +38,7 @@ test("parseSession: multi upload (2 files, real captured page)", () => {
   assert.equal(items[0].hash, "c2c411a9fefa3efc6a38c0eb2616fe63");
   assert.equal(items[1].hash, "93d1c57e8bec48201c62de079f24dc43");
   for (const it of items) {
-    assert.ok(it.direct && it.thumb && it.view && it.bbcode_thumb && it.bbcode_big && it.markdown);
+    assert.ok(it.direct && it.thumb && it.view && it.bbcode_thumb && it.bbcode_big && it.html && it.markdown);
   }
 });
 

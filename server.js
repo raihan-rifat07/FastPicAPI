@@ -41,7 +41,7 @@ function extOf(name) {
 }
 
 app.get("/api/v1/system/health", (_req, res) => {
-  res.json({ ok: true, service: "fastpic-api", version: "1.0.0", timestamp: new Date().toISOString() });
+  res.json({ ok: true, service: "fastpic-api", version: "1.1.0", timestamp: new Date().toISOString() });
 });
 
 app.get("/api/v1/limits", (_req, res) => {
@@ -80,6 +80,7 @@ app.post("/api/v1/upload", (req, res, next) => {
         files.map((f) => ({ buffer: f.buffer, filename: f.originalname, mimetype: f.mimetype })),
         opts,
       );
+      result.items.forEach((it, i) => { it.filename = files[i]?.originalname || null; });
       addHistory(result.items.map((i) => ({ ...i, source: "file" })));
       res.json({ ok: true, count: result.items.length, sessionUrl: result.sessionUrl, items: result.items });
     } catch (e) { next(e); }
@@ -93,6 +94,9 @@ app.post("/api/v1/upload/url", async (req, res, next) => {
     if (!urls.length) return res.status(400).json({ ok: false, error: "urls must be a non-empty array of http(s) URLs" });
     if (urls.length > LIMITS.maxFiles) return res.status(400).json({ ok: false, error: `max ${LIMITS.maxFiles} URLs at once` });
     const result = await uploadUrls(urls, optsFromBody(req.body));
+    result.items.forEach((it, i) => {
+      try { it.filename = decodeURIComponent(new URL(urls[i]).pathname.split("/").pop()) || null; } catch { it.filename = null; }
+    });
     addHistory(result.items.map((i) => ({ ...i, source: "url" })));
     res.json({ ok: true, count: result.items.length, sessionUrl: result.sessionUrl, items: result.items });
   } catch (e) { next(e); }

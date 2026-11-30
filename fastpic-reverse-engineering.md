@@ -1,4 +1,17 @@
-# FastPicAPI v1.0.0 — fastpic.org full reverse engineering
+# FastPicAPI v1.1.0 — fastpic.org full reverse engineering
+
+## v1.1.0 changes (2026-11-30)
+
+Re-probed the site for missed features and polished the UI Sfile-style:
+
+- **HTML embed code was missing** — the session page actually gives **5** code inputs per image, not 4: Direct, BBCode preview, BBCode big, **HTML** (`<a href="view"><img src="thumb">`), Markdown. The parser missed it twice: first it stepped 4 inputs (HTML uses single quotes), then the `<input>` tag regex broke on the `>` inside the embed value. Fixed with a quote-aware tag matcher; tests updated. `html` is now in every item + in the summary links.
+- **Filename on result cards** — the site shows the file name above each image's codes; the API now returns `filename` (file uploads) or the URL basename (from-URL uploads).
+- **Settings persistence** — the site saves upload settings in a `fp_form_param` cookie (Poster deliberately excluded, resize flag lives only for the session); this UI now saves them in localStorage the same way (Poster excluded too). Verified: resize survives a reload.
+- **Hotlink warning** — the site shows a dismissible hotlink warning; added as a dismissible banner (localStorage, like the site's cookie).
+- **UI rebuilt Sfile-style** — glass sticky nav, serif hero ("Upload an image. *Share it anywhere.*"), badges, upload card with drag & drop, mode pill tabs, progress bar, per-file remove, feature cards. All fastpic features kept (EN/RU, add field, from computer/URL, limits, turn off all effects, all Preview/Image options, summary links, My uploads, Rules, About, FP Uploader, API docs).
+- **v2 / albums checked again** — `/ui/new` still 302s guests back to `/` even with guest cookies; registration + albums need an account, so they are out of scope for a no-key guest build (noted as a limit).
+
+## v1.0.0
 
 **Stack:** Node.js 20 / Express 4 / multer (no DB, no API key, no account)
 **Live probe:** 2026-11-30, logged out, guest only
