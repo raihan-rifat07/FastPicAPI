@@ -56,6 +56,8 @@
         <div class="mode-tabs">
           <button type="button" id="switch_to_upload" class="mode-tab active" data-i18n="from_pc">From computer</button>
           <button type="button" id="switch_to_copy" class="mode-tab" data-i18n="from_url">From URL</button>
+          <button type="button" id="switch_to_shot" class="mode-tab" data-i18n="from_shot">Screenshot</button>
+          <button type="button" id="switch_to_video" class="mode-tab" data-i18n="from_video">Video frame</button>
         </div>
 
         <div id="dropzone" class="dropzone">
@@ -68,6 +70,24 @@
         <div id="urlInputs" class="url-inputs" style="display:none">
           <p id="textarea_msg" data-i18n="url_hint">Enter up to 30 links, one per line</p>
           <textarea id="urlTextarea" rows="4" placeholder="https://example.com/image.jpg"></textarea>
+          <p class="muted" data-i18n="url_note">Each link must be a direct image (ends in .jpg / .png / .webp …). Share or gallery pages won't work — the server checks each link first and tells you which one isn't an image.</p>
+        </div>
+        <div id="shotInputs" class="url-inputs" style="display:none">
+          <p data-i18n="shot_hint">Paste a web page URL — we render it in a browser, take a screenshot and upload that image.</p>
+          <input type="url" id="shotUrl" class="wide-input" placeholder="https://example.com">
+          <div class="row shot-opts">
+            <label>Width <input type="text" id="shotWidth" value="1280" class="num"></label>
+            <label>Height <input type="text" id="shotHeight" value="800" class="num"></label>
+            <label><input type="checkbox" id="shotFull"> <span data-i18n="shot_full">Full page</span></label>
+          </div>
+        </div>
+        <div id="videoInputs" class="url-inputs" style="display:none">
+          <p data-i18n="video_hint">Pick a video file, or paste a direct video link — we grab one frame and upload it as an image.</p>
+          <input type="file" id="videoInput" accept="video/*">
+          <input type="url" id="videoUrl" class="wide-input" placeholder="https://example.com/video.mp4 (optional)">
+          <div class="row shot-opts">
+            <label><span data-i18n="video_at">Frame at (seconds)</span> <input type="text" id="videoAt" value="" placeholder="middle" class="num"></label>
+          </div>
         </div>
         <div class="add-field-row"><a href="#" id="add_field" class="jslink" data-i18n="add_field">[ add field ]</a></div>
 

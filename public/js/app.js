@@ -7,7 +7,12 @@ const I18N = {
     badge_noacc: "No account", badge_nokey: "No API key",
     hero_my: "My uploads →", hero_rules: "Rules →",
     upload_title: "Upload", card_note: "up to 30 files",
-    from_pc: "From computer", from_url: "From URL",
+    from_pc: "From computer", from_url: "From URL", from_shot: "Screenshot", from_video: "Video frame",
+    url_note: "Each link must be a direct image (ends in .jpg / .png / .webp …). Share or gallery pages won't work — the server checks each link first and tells you which one isn't an image.",
+    shot_hint: "Paste a web page URL — we render it in a browser, take a screenshot and upload that image.",
+    shot_full: "Full page",
+    video_hint: "Pick a video file, or paste a direct video link — we grab one frame and upload it as an image.",
+    video_at: "Frame at (seconds)",
     dz_title: "Drop images here, or click to browse", dz_sub: "gif, jpeg, png, webp, bmp, avif, jxl · max 25 MB each",
     url_hint: "Enter up to 30 links, one per line",
     add_field: "[ add field ]", view_limits: "[ view limits ]", off_effects: "[ turn off all effects ]",
@@ -38,7 +43,12 @@ const I18N = {
     badge_noacc: "Без регистрации", badge_nokey: "Без API-ключа",
     hero_my: "Мои загрузки →", hero_rules: "Правила →",
     upload_title: "Загрузка", card_note: "до 30 файлов",
-    from_pc: "С компьютера", from_url: "По ссылке",
+    from_pc: "С компьютера", from_url: "По ссылке", from_shot: "Скриншот", from_video: "Кадр из видео",
+    url_note: "Каждая ссылка должна быть прямой ссылкой на изображение (оканчивается на .jpg / .png / .webp …). Страницы обмена и галереи не подойдут — сервер сначала проверит каждую ссылку и скажет, какая из них не изображение.",
+    shot_hint: "Вставьте ссылку на веб-страницу — мы откроем её в браузере, сделаем скриншот и загрузим его как изображение.",
+    shot_full: "Вся страница",
+    video_hint: "Выберите видеофайл или вставьте прямую ссылку на видео — мы возьмём один кадр и загрузим его как изображение.",
+    video_at: "Кадр на (секундах)",
     dz_title: "Перетащите изображения сюда или нажмите для выбора", dz_sub: "gif, jpeg, png, webp, bmp, avif, jxl · до 25 МБ каждое",
     url_hint: "Введите до 30 ссылок, по одной в строке",
     add_field: "[ добавить поле ]", view_limits: "[ посмотреть ограничения ]", off_effects: "[ отключить все эффекты ]",
@@ -110,7 +120,7 @@ document.getElementById("hotlinkDismiss").onclick = () => {
   document.getElementById("hotlinkBanner").style.display = "none";
 };
 
-let mode = "file"; // file | url
+let mode = "file"; // file | url | shot | video
 let files = [];
 const $ = (s) => document.querySelector(s);
 const statusEl = $("#uploadStatus");
@@ -122,13 +132,18 @@ function setStatus(msg, kind) {
 
 function setMode(m) {
   mode = m;
-  $("#switch_to_upload").classList.toggle("active", m === "file");
-  $("#switch_to_copy").classList.toggle("active", m === "url");
+  for (const [id, mm] of [["switch_to_upload", "file"], ["switch_to_copy", "url"], ["switch_to_shot", "shot"], ["switch_to_video", "video"]]) {
+    document.getElementById(id).classList.toggle("active", m === mm);
+  }
   $("#dropzone").style.display = m === "file" ? "block" : "none";
   $("#urlInputs").style.display = m === "url" ? "block" : "none";
+  $("#shotInputs").style.display = m === "shot" ? "block" : "none";
+  $("#videoInputs").style.display = m === "video" ? "block" : "none";
 }
 $("#switch_to_copy").onclick = (e) => { e.preventDefault(); setMode("url"); };
 $("#switch_to_upload").onclick = (e) => { e.preventDefault(); setMode("file"); };
+$("#switch_to_shot").onclick = (e) => { e.preventDefault(); setMode("shot"); };
+$("#switch_to_video").onclick = (e) => { e.preventDefault(); setMode("video"); };
 $("#add_field").onclick = (e) => {
   e.preventDefault();
   const inp = document.createElement("input");
@@ -238,7 +253,25 @@ $("#uploadButton").onclick = async () => {
   setStatus("Uploading…");
   try {
     let res;
-    if (mode === "url") {
+    if (mode === "shot") {
+      const url = $("#shotUrl").value.trim();
+      if (!url) throw new Error("Enter a page URL to screenshot.");
+      res = await fetch("/api/v1/screenshot", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url, width: $("#shotWidth").value, height: $("#shotHeight").value, fullPage: $("#shotFull").checked, ...options() }),
+      });
+    } else if (mode === "video") {
+      const form = new FormData();
+      const vf = $("#videoInput").files[0];
+      if (vf) form.append("video", vf);
+      const vu = $("#videoUrl").value.trim();
+      if (vu) form.set("url", vu);
+      const at = $("#videoAt").value.trim();
+      if (at) form.set("at", at);
+      for (const [k, v] of Object.entries(options())) form.set(k, String(v));
+      if (!vf && !vu) throw new Error("Choose a video file or paste a video URL.");
+      res = await fetch("/api/v1/video-frame", { method: "POST", body: form });
+    } else if (mode === "url") {
       const urls = $("#urlTextarea").value.split(/\n+/).map((s) => s.trim()).filter(Boolean);
       if (!urls.length) throw new Error("Enter at least one image URL.");
       res = await fetch("/api/v1/upload/url", {

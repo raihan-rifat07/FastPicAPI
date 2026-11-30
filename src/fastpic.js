@@ -53,7 +53,10 @@ async function fetchWithTimeout(url, opts = {}) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
-    return await fetch(url, { ...opts, signal: ctrl.signal, redirect: "manual" });
+    // redirect:"manual" is the default here (fastpic's Refresh header must be
+    // read, not followed); callers that need following pass redirect:"follow".
+    const { redirect = "manual", ...rest } = opts;
+    return await fetch(url, { ...rest, signal: ctrl.signal, redirect });
   } finally {
     clearTimeout(t);
   }
@@ -159,7 +162,9 @@ export function parseMy(html) {
 async function followSession(res) {
   const sessionPath = refreshUrl(res);
   if (!sessionPath) {
-    throw new FastPicError("fastpic.org accepted the request but returned no session link (file may be too big, wrong format, or blocked)");
+    throw new FastPicError(
+      "fastpic.org accepted the upload but returned no result link — the file may be too big, in the wrong format, or the image URL may not be a direct image link",
+    );
   }
   const url = sessionPath.startsWith("http") ? sessionPath : `${BASE_URL}${sessionPath}`;
   const page = await fetchWithTimeout(url, {
@@ -189,10 +194,55 @@ export async function uploadFiles(files, opts = {}) {
   return followSession(res);
 }
 
+/** Resolve a URL to its final destination (follow redirects) and check it is
+ *  really an image. Returns { url, contentType, size } or throws FastPicError
+ *  with a plain-language reason. This is what makes from-URL uploads fail
+ *  gracefully: a share link (Google share, Pinterest page, ...) is HTML, not
+ *  an image, and fastpic silently returns the home page for it. */
+export async function resolveImageUrl(input) {
+  // Note: fetch's redirect:"follow" follows 301/302/303/307/308; send a plain
+  // GET (no Range header) and rely on redirect:follow.
+  let url = input;
+  let res;
+  try {
+    res = await fetchWithTimeout(url, {
+      method: "GET",
+      headers: { "User-Agent": UA, Accept: "image/*,*/*;q=0.8" },
+      redirect: "follow",
+    });
+  } catch (e) {
+    throw new FastPicError(`could not reach that URL (${e.message})`, 400);
+  }
+  url = res.url || url;
+  // Some hosts answer the first hop with a 302 to a non-image page; fetch
+  // follows it, so a non-2xx here means the final hop failed.
+  if (res.status >= 300 && res.status < 400) {
+    throw new FastPicError(`that link redirects to a page, not a direct image (${url}) — use a direct image link (ends in .jpg / .png / .webp …)`, 400);
+  }
+  if (!res.ok) throw new FastPicError(`that URL returned HTTP ${res.status}`, 400);
+  const ct = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+  if (!ct.startsWith("image/")) {
+    throw new FastPicError(
+      `that link is not a direct image — it returns ${ct || "a web page"} (${url}). ` +
+      `Use a direct image link (one that ends in .jpg / .png / .webp …), not a share or gallery page.`,
+      400,
+    );
+  }
+  const len = Number(res.headers.get("content-length") || 0);
+  if (len > LIMITS.maxUrlBytes) {
+    throw new FastPicError(`that image is bigger than fastpic's 10 MB from-URL limit`, 400);
+  }
+  return { url, contentType: ct, size: len || null };
+}
+
 export async function uploadUrls(urls, opts = {}) {
   await ensureIdentity();
+  // Resolve + validate each URL first so a share page gives a clear error
+  // instead of fastpic's silent "no session link" failure.
+  const resolved = [];
+  for (const u of urls) resolved.push((await resolveImageUrl(u)).url);
   const form = new FormData();
-  form.set("files", urls.join("\n"));
+  form.set("files", resolved.join("\n"));
   appendFields(form, optionFields(opts));
   const res = await fetchWithTimeout(`${BASE_URL}/upload_copy`, {
     method: "POST",

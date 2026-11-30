@@ -1,4 +1,4 @@
-# FastPicAPI v1.1.0
+# FastPicAPI v1.2.0
 
 FastPic (fastpic.org) guest image hosting — full reverse engineering, **no API key, no account**. Polished Sfile-style UI, EN/RU toggle.
 
@@ -9,6 +9,8 @@ FastPic (fastpic.org) guest image hosting — full reverse engineering, **no API
 - **All fastpic options** — preview caption (size/text/filename/none), preview size, resize (150–800), rotate, optimize to JPEG, **Poster** (hotlink without restrictions)
 - **Result codes per image** — direct link, preview BBCode, full-image BBCode, **HTML embed**, Markdown + summary links block (like the site)
 - **Drag & drop** upload, per-file remove, progress bar, settings saved in the browser (like the site's cookie), dismissible hotlink warning
+- **Screenshot from URL** — paste a page URL, we render it in headless Chrome and upload the screenshot
+- **Video frame** — upload a video (or paste a direct video link), we grab one frame with ffmpeg and upload it
 - **My uploads** — your uploads from this browser (site keeps the list 1 week), select & delete
 - **Rules / About / FP Uploader** pages, API docs section
 
@@ -17,6 +19,8 @@ FastPic (fastpic.org) guest image hosting — full reverse engineering, **no API
 ```
 POST /api/v1/upload        multipart file[] (max 30) + options
 POST /api/v1/upload/url    {"urls": ["https://..."], ...options}
+POST /api/v1/screenshot    {"url": "https://...", "width": 1280, "height": 800, "fullPage": false}
+POST /api/v1/video-frame   multipart video file, or {"url": "https://...mp4", "at": 1}
 GET  /api/v1/my            my uploads (last week)
 POST /api/v1/delete        {"hash": "32-hex image id"}
 GET  /api/v1/limits        limits & formats

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseSession, parseMy, LIMITS } from "../src/fastpic.js";
+import { parseSession, parseMy, LIMITS, resolveImageUrl } from "../src/fastpic.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -57,4 +57,27 @@ test("parseMy: my.php list (real captured page)", () => {
 
 test("parseSession: empty page -> no items", () => {
   assert.deepEqual(parseSession("<html><body>no pics here</body></html>"), []);
+});
+
+test("resolveImageUrl: real image URL resolves", async () => {
+  const r = await resolveImageUrl("https://i129.fastpic.org/big/2026/1130/8d/f10a63b996add78c2c7d1f776e7d418d.png");
+  assert.equal(r.contentType, "image/png");
+  assert.ok(r.url.startsWith("https://i129.fastpic.org/"));
+});
+
+test("resolveImageUrl: share/page link is rejected (not silently passed to fastpic)", async () => {
+  // share.google redirects to a Google/Britannica page (403 from this VM's IP,
+  // HTML from a normal browser) — either way it must NOT reach fastpic as an
+  // image URL, and the error must say why.
+  await assert.rejects(
+    () => resolveImageUrl("https://share.google/uJx8xW3HBbFMpqPZo"),
+    (e) => e.status === 400 && (/not a direct image|returned HTTP|redirects to a page/.test(e.message)),
+  );
+});
+
+test("resolveImageUrl: plain HTML page is rejected as not-an-image", async () => {
+  await assert.rejects(
+    () => resolveImageUrl("https://example.com/"),
+    (e) => /not a direct image/.test(e.message),
+  );
 });

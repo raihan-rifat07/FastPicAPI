@@ -1,4 +1,16 @@
-# FastPicAPI v1.1.0 — fastpic.org full reverse engineering
+# FastPicAPI v1.2.0 — fastpic.org full reverse engineering
+
+## v1.2.0 changes (2026-11-30)
+
+User-reported bugs + new capture features:
+
+- **Black form fields fixed** — on the user's phone/browser (dark mode) every text input, select and textarea rendered black with white text. Root cause: the CSS never set a background/color on form controls, so the browser's dark-mode defaults took over. Fixed with `color-scheme: light` on `:root` + explicit `background:#fff; color:#10131a` on all inputs/selects/textareas. Verified in the browser: computed colors are now white bg / dark text on all controls.
+- **"No session link" error fixed + explained** — the user pasted `https://share.google/uJx8xW3HBbFMpqPZo` into From URL. Traced live: share.google 302s to `google.com/share.google?q=…` → 301 to `britannica.com/topic/Pinterest` (a web page, not an image; from this VM it answers 403). Fastpic silently returns its home page for a non-image URL, so the app used to show the cryptic "no session link" error. Now the server **resolves + validates every URL first** (`src/fastpic.js: resolveImageUrl` — follows redirects, checks `content-type: image/*`, checks the 10 MB limit) and returns a plain error ("that link is not a direct image — it returns … use a direct image link, not a share or gallery page"). A real image URL still uploads fine (verified). One real bug caught by the tests: `fetchWithTimeout` forced `redirect:"manual"`, which overrode the caller's `redirect:"follow"` and made `res.url` an object — fixed by letting callers pass `redirect`.
+- **Screenshot from URL (new)** — `POST /api/v1/screenshot { url, width?, height?, fullPage?, waitMs? }` renders the page in headless Chrome (`CHROME_BIN` env, auto-detected; on Render add a Chrome binary or set it) and uploads the PNG to fastpic. New "Screenshot" mode tab in the UI (width/height/full-page controls). Verified live against a local page (VM browser can't reach the internet): screenshot uploaded, direct link returned; also via the UI.
+- **Video frame (new)** — `POST /api/v1/video-frame` takes a video file (multipart `video`, up to 250 MB) or a direct video URL (`{ url, at? }`), extracts one frame with ffmpeg (default: middle of the video, max 10 s) and uploads it as JPEG. New "Video frame" mode tab in the UI. Verified live with a generated 3 s test video (frame at 1 s → direct link) and via the UI.
+- Render note: screenshot needs a Chrome/Chromium binary on the server (`CHROME_BIN` env), video frame needs ffmpeg (`FFMPEG_BIN`/`FFPROBE_BIN` env). Both endpoints return a clear 502 when the tool is missing instead of crashing.
+
+## v1.1.0
 
 ## v1.1.0 changes (2026-11-30)
 

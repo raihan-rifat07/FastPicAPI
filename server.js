@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import {
   LIMITS, FastPicError, uploadFiles, uploadUrls, getMy, deletePic,
 } from "./src/fastpic.js";
+import { screenshotUrl, videoFrame, screenshotAvailable } from "./src/capture.js";
 import { listHistory, addHistory, removeHistory } from "./src/history.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -41,7 +42,7 @@ function extOf(name) {
 }
 
 app.get("/api/v1/system/health", (_req, res) => {
-  res.json({ ok: true, service: "fastpic-api", version: "1.1.0", timestamp: new Date().toISOString() });
+  res.json({ ok: true, service: "fastpic-api", version: "1.2.0", timestamp: new Date().toISOString() });
 });
 
 app.get("/api/v1/limits", (_req, res) => {
@@ -56,6 +57,8 @@ app.get("/api/v1/hosts", (_req, res) => {
     endpoints: {
       upload_files: "POST /api/v1/upload (multipart file[], max 30)",
       upload_urls: "POST /api/v1/upload/url { urls: [] }",
+      screenshot: "POST /api/v1/screenshot { url, width?, height?, fullPage? }",
+      video_frame: "POST /api/v1/video-frame (multipart video, or { url, at? })",
       my_uploads: "GET /api/v1/my",
       delete: "POST /api/v1/delete { hash }",
     },
@@ -84,6 +87,69 @@ app.post("/api/v1/upload", (req, res, next) => {
       addHistory(result.items.map((i) => ({ ...i, source: "file" })));
       res.json({ ok: true, count: result.items.length, sessionUrl: result.sessionUrl, items: result.items });
     } catch (e) { next(e); }
+  });
+});
+
+// POST /api/v1/screenshot — { url, width?, height?, fullPage?, waitMs? }
+// Renders the page in headless Chrome, captures a PNG, uploads it to fastpic.
+app.post("/api/v1/screenshot", async (req, res, next) => {
+  try {
+    const url = String(req.body?.url || "");
+    if (!/^(https?:\/\/|file:\/\/)/.test(url)) return res.status(400).json({ ok: false, error: "url must be an http(s) page URL" });
+    if (!screenshotAvailable()) return res.status(502).json({ ok: false, error: "screenshot capture is not available on this server (no headless Chrome installed)" });
+    const shot = await screenshotUrl(url, {
+      width: Math.min(2560, Math.max(320, Number(req.body?.width) || 1280)),
+      height: Math.min(4320, Math.max(240, Number(req.body?.height) || 800)),
+      fullPage: req.body?.fullPage === true,
+      waitMs: Math.min(15000, Math.max(1000, Number(req.body?.waitMs) || 3000)),
+    });
+    const result = await uploadFiles([shot], optsFromBody(req.body));
+    result.items.forEach((it) => { it.filename = "screenshot.png"; it.source_url = url; });
+    addHistory(result.items.map((i) => ({ ...i, source: "screenshot" })));
+    res.json({ ok: true, count: result.items.length, sessionUrl: result.sessionUrl, items: result.items });
+  } catch (e) {
+    next(e instanceof FastPicError ? e : new FastPicError(`screenshot failed: ${e.message}`));
+  }
+});
+
+// POST /api/v1/video-frame — multipart video file (field "video") or JSON { url, at? }
+// Extracts one frame with ffmpeg and uploads it to fastpic.
+const videoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 250 * 1024 * 1024, files: 1 },
+});
+app.post("/api/v1/video-frame", (req, res, next) => {
+  videoUpload.single("video")(req, res, async (err) => {
+    if (err) return next(err);
+    try {
+      const fs = await import("node:fs");
+      const os = await import("node:os");
+      const path = await import("node:path");
+      let tmp = null;
+      let at = req.body?.at != null ? Number(req.body.at) : null;
+      if (req.file) {
+        tmp = path.join(os.tmpdir(), `fp-vid-${Date.now()}.${(req.file.originalname.split(".").pop() || "mp4").toLowerCase()}`);
+        fs.writeFileSync(tmp, req.file.buffer);
+      } else if (typeof req.body?.url === "string" && /^https?:\/\//.test(req.body.url)) {
+        const r = await fetch(req.body.url, { headers: { "User-Agent": "Mozilla/5.0" } });
+        if (!r.ok) return res.status(400).json({ ok: false, error: `video URL returned HTTP ${r.status}` });
+        const ct = (r.headers.get("content-type") || "").split(";")[0];
+        if (!ct.startsWith("video/")) return res.status(400).json({ ok: false, error: `that URL is not a direct video (${ct || "not a video"}) — use a direct .mp4/.webm link` });
+        tmp = path.join(os.tmpdir(), `fp-vid-${Date.now()}.mp4`);
+        fs.writeFileSync(tmp, Buffer.from(await r.arrayBuffer()));
+      } else {
+        return res.status(400).json({ ok: false, error: "send a video file (field \"video\") or a direct video URL { \"url\" }" });
+      }
+      try {
+        const frame = await videoFrame(tmp, { atSeconds: at });
+        const result = await uploadFiles([frame], optsFromBody(req.body));
+        result.items.forEach((it) => { it.filename = "video-frame.jpg"; it.at_seconds = frame.atSeconds; });
+        addHistory(result.items.map((i) => ({ ...i, source: "video-frame" })));
+        res.json({ ok: true, count: result.items.length, sessionUrl: result.sessionUrl, items: result.items });
+      } finally {
+        try { fs.unlinkSync(tmp); } catch { /* ignore */ }
+      }
+    } catch (e) { next(e instanceof FastPicError ? e : new FastPicError(`video frame failed: ${e.message}`)); }
   });
 });
 
