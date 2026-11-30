@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: fastpic-api
+    env: node
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /api/v1/system/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: FASTPIC_BASE_URL
+        value: https://fastpic.org

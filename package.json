@@ -1,0 +1,16 @@
+{
+  "name": "fastpic-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FastPic (fastpic.org) guest image hosting — full reverse engineering, no API key, same UI as the site.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node --test test/fastpic.test.js"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "multer": "1.4.5-lts.1"
+  }
+}
