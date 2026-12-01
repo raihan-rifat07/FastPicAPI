@@ -1,5 +1,5 @@
 // FastPic (fastpic.org) client — guest upload, no API key, no account.
-// Protocol mapped from the live site 2026-11-30 (see fastpic-reverse-engineering.md):
+// Protocol mapped from the live site 2026-11-30:
 //   POST /uploadmulti  (multipart: file[] x N, uploading=1, fp=not-loaded, options...)
 //     -> 200 empty body + Refresh: 0;url=/session/YYYY/MMDD/<id>.html
 //   POST /upload_copy  (multipart: files=<newline-separated URLs>, same options)

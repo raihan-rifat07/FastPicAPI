@@ -299,10 +299,6 @@ The image identifier is submitted using:
 pics[<hash>]=on
 ```
 
-For the complete protocol mapping, limits, and verification details, see:
-
-[`fastpic-reverse-engineering.md`](fastpic-reverse-engineering.md)
-
 ---
 
 ## ⚙️ Configuration
