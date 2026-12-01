@@ -54,6 +54,22 @@ input::placeholder, textarea::placeholder{color:var(--muted-2)}
 .mode-tabs{display:flex;background:var(--paper-2);border-radius:999px;padding:4px;margin-bottom:16px}
 .mode-tab{flex:1;border:0;background:transparent;padding:9px 10px;border-radius:999px;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
 .mode-tab.active{background:var(--paper);color:var(--ink);box-shadow:0 2px 8px rgba(16,19,26,.1)}
+
+/* ---- gooey search tabs (mode switcher) — themed to FastPic blue ---- */
+.mode-search-tabs{margin-bottom:16px}
+/* NOTE: the --gst-* vars must be set on .gooey-search-tabs-wrapper itself —
+   the lib defines its own defaults on that selector, which would beat
+   vars inherited from the parent. */
+.mode-search-tabs .gooey-search-tabs-wrapper{
+  --gst-bg:#fff; --gst-text:#667085; --gst-input-text:#10131a; --gst-placeholder:#98a2b3;
+  --gst-shadow:0 2px 8px rgba(16,19,26,.08), 0 1px 3px rgba(16,19,26,.04);
+  --gst-hover:rgba(47,102,255,.08); --gst-focus-ring:#2f66ff;
+  --gst-tab-indicator-bg:#2f66ff; --gst-tab-active-text:#fff; --gst-bridge-bg:#fff;
+  width:100%;
+}
+.mode-search-tabs .gooey-search-tabs-right-slot{flex:1}
+.mode-search-tabs .gooey-search-tabs-tabs-content{flex:1}
+.mode-search-tabs .gooey-search-tabs-tab{flex:1;padding:0 8px;font-weight:600}
 .dropzone{position:relative;border:2px dashed var(--line);border-radius:14px;padding:28px 18px 20px;text-align:center;transition:border-color .15s,background .15s}
 .dropzone.drag{border-color:var(--blue);background:#eef3ff}
 .dropzone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}

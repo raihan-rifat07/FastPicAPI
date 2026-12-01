@@ -7,6 +7,8 @@
 <meta name="description" content="FastPic — fast, free image hosting. Upload up to 30 images, no account, no API key. Direct links, BBCode, HTML and Markdown codes.">
 <link rel="icon" href="/favicon.svg">
 <link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/vendor/sileo-toast.css">
+<link rel="stylesheet" href="/vendor/gooey-search-tabs.css">
 </head>
 <body>
 <header class="nav">
@@ -53,7 +55,11 @@
           <span class="card-head-note" data-i18n="card_note">up to 30 files</span>
         </div>
 
-        <div class="mode-tabs">
+        <!-- GooeySearchTabs drives the real upload modes below; the legacy
+             .mode-tabs buttons are kept hidden in the DOM so setMode() and
+             the i18n labels keep working. -->
+        <div id="modeSearchTabs" class="mode-search-tabs"></div>
+        <div class="mode-tabs" style="display:none" aria-hidden="true">
           <button type="button" id="switch_to_upload" class="mode-tab active" data-i18n="from_pc">From computer</button>
           <button type="button" id="switch_to_copy" class="mode-tab" data-i18n="from_url">From URL</button>
           <button type="button" id="switch_to_shot" class="mode-tab" data-i18n="from_shot">Screenshot</button>
@@ -227,6 +233,8 @@ html, markdown, filename }.</pre>
     <div>Advertising and complaints: <a href="mailto:info@fastpic.org">info@fastpic.org</a> · DMCA: <a href="mailto:dmca@fastpic.org">dmca@fastpic.org</a> · <a href="https://fastpic.org/" target="_blank" rel="noreferrer">fastpic.org ↗</a></div>
   </div>
 </footer>
+<script src="/vendor/sileo-toast.js"></script>
+<script src="/vendor/gooey-search-tabs.js"></script>
 <script src="/js/app.js"></script>
 </body>
 </html>

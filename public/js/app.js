@@ -84,6 +84,8 @@ function applyLang() {
   document.getElementById("lang-ru").className = lang === "ru" ? "fp-lang-cur" : "fp-lang-alt";
   document.getElementById("thumb_text").value = lang === "ru" ? "Увеличить" : "Enlarge";
   document.documentElement.lang = lang;
+  // keep the gooey tab labels in the same language (setTabs preserves the active tab)
+  if (window.modeTabs) window.modeTabs.setTabs(modeTabLabels());
 }
 document.getElementById("lang-en").onclick = (e) => { e.preventDefault(); lang = "en"; localStorage.setItem("fp-lang", lang); applyLang(); };
 document.getElementById("lang-ru").onclick = (e) => { e.preventDefault(); lang = "ru"; localStorage.setItem("fp-lang", lang); applyLang(); };
@@ -122,12 +124,25 @@ document.getElementById("hotlinkDismiss").onclick = () => {
 
 let mode = "file"; // file | url | shot | video
 let files = [];
+let myItems = []; // last /api/v1/my payload — the search box filters this
 const $ = (s) => document.querySelector(s);
 const statusEl = $("#uploadStatus");
 
 function setStatus(msg, kind) {
   statusEl.textContent = msg || "";
   statusEl.className = "status" + (kind ? " " + kind : "");
+}
+
+// ---- sileo toasts (window.sileo, /vendor/sileo-toast.js) ----
+// theme 'light' gives the dark pill (sileo inverts the theme fill), which
+// reads well on this light page. Every toast gets a unique id — the lib
+// defaults id to 'sileo-default', so toasts without one replace each other
+// instead of stacking.
+if (window.sileo) window.sileo.init({ position: "top-right", theme: "light" });
+let toastSeq = 0;
+function toast(type, title, description) {
+  if (!window.sileo) return;
+  window.sileo[type]({ title, description, id: "fp-" + Date.now() + "-" + (++toastSeq) });
 }
 
 function setMode(m) {
@@ -144,6 +159,45 @@ $("#switch_to_copy").onclick = (e) => { e.preventDefault(); setMode("url"); };
 $("#switch_to_upload").onclick = (e) => { e.preventDefault(); setMode("file"); };
 $("#switch_to_shot").onclick = (e) => { e.preventDefault(); setMode("shot"); };
 $("#switch_to_video").onclick = (e) => { e.preventDefault(); setMode("video"); };
+
+// ---- gooey search tabs: the real mode switcher ----
+// Tabs = the 4 real upload modes (onTabChange switches the real sections
+// via setMode). The search input is real too: it live-filters "My uploads"
+// below (by direct/view link or hash); Enter jumps to that section.
+function modeTabLabels() {
+  const d = I18N[lang];
+  return [
+    { label: d.from_pc, value: "file" },
+    { label: d.from_url, value: "url" },
+    { label: d.from_shot, value: "shot" },
+    { label: d.from_video, value: "video" },
+  ];
+}
+function filterMyUploads(q) {
+  const query = (q || "").trim().toLowerCase();
+  if (!myItems.length) return;
+  if (!query) { renderMy(myItems); return; }
+  const hits = myItems.filter((it) =>
+    [it.direct, it.view, it.hash, it.filename].filter(Boolean).join(" ").toLowerCase().includes(query));
+  renderMy(hits, `No uploads match “${q.trim()}”.`);
+}
+if (window.GooeySearchTabs) {
+  window.modeTabs = GooeySearchTabs.mount("#modeSearchTabs", {
+    tabs: modeTabLabels(),
+    placeholder: "Search my uploads…",
+    preset: "smooth",
+    gooey: true,
+    gooeyIntensity: 0.5,
+    theme: "light",
+    searchPosition: "left",
+    onTabChange: (value) => setMode(value),
+    onChange: (value) => filterMyUploads(value),
+    onSearch: (value) => {
+      filterMyUploads(value);
+      document.getElementById("my").scrollIntoView({ behavior: "smooth" });
+    },
+  });
+}
 $("#add_field").onclick = (e) => {
   e.preventDefault();
   const inp = document.createElement("input");
@@ -226,8 +280,13 @@ function renderResults(data) {
     </div>`).join("");
   box.querySelectorAll(".btn-copy").forEach((b) => {
     b.onclick = async () => {
-      await navigator.clipboard.writeText(b.dataset.copy);
-      b.textContent = "Copied!";
+      try {
+        await navigator.clipboard.writeText(b.dataset.copy);
+        b.textContent = "Copied!";
+        toast("success", "Link copied", "Copied to clipboard.");
+      } catch {
+        toast("error", "Copy failed", "Your browser blocked clipboard access — select the text manually.");
+      }
       setTimeout(() => (b.textContent = "Copy"), 1200);
     };
   });
@@ -251,6 +310,15 @@ $("#uploadButton").onclick = async () => {
   $("#progress").style.display = "block";
   bar.style.width = "30%";
   setStatus("Uploading…");
+  const modeTitles = {
+    file: ["Uploading…", "Upload failed", "Uploaded"],
+    url: ["Uploading…", "Upload failed", "Uploaded"],
+    shot: ["Taking screenshot…", "Screenshot failed", "Screenshot uploaded"],
+    video: ["Grabbing video frame…", "Video frame failed", "Video frame uploaded"],
+  };
+  const [loadingTitle, failTitle, okTitle] = modeTitles[mode];
+  const loadingId = "fp-loading-" + Date.now();
+  if (window.sileo) window.sileo.show({ type: "loading", title: loadingTitle, duration: null, id: loadingId });
   try {
     let res;
     if (mode === "shot") {
@@ -280,6 +348,8 @@ $("#uploadButton").onclick = async () => {
       });
     } else {
       if (!files.length) throw new Error("Choose at least one image file.");
+      const big = files.find((f) => f.size > 25 * 1024 * 1024);
+      if (big) throw new Error(`"${big.name}" is over the 25 MB limit.`);
       const form = new FormData();
       files.slice(0, 30).forEach((f) => form.append("file[]", f));
       for (const [k, v] of Object.entries(options())) form.set(k, String(v));
@@ -290,31 +360,39 @@ $("#uploadButton").onclick = async () => {
     if (!res.ok || !data.ok) throw new Error(data.error || "Upload failed");
     bar.style.width = "100%";
     setStatus(`Uploaded ${data.count} image${data.count > 1 ? "s" : ""}.`, "ok");
+    toast("success", `${okTitle} — ${data.count} image${data.count > 1 ? "s" : ""}`, data.items[0]?.direct || "");
     renderResults(data);
     loadMy();
   } catch (e) {
     setStatus(e.message, "error");
+    toast("error", failTitle, e.message);
   } finally {
+    if (window.sileo) window.sileo.dismiss(loadingId);
     btn.disabled = false;
     setTimeout(() => { $("#progress").style.display = "none"; bar.style.width = "0"; }, 600);
   }
 };
 
+function renderMy(items, emptyMsg) {
+  const grid = $("#myGrid");
+  if (!items.length) { grid.innerHTML = `<p class="muted">${emptyMsg || "No uploads found."}</p>`; return; }
+  grid.innerHTML = items.map((it) => `
+    <div class="my-item">
+      <div><label><input type="checkbox" class="my-check" data-hash="${it.hash || ""}"> select</label></div>
+      <a href="${it.view || it.direct}" target="_blank" rel="noreferrer"><img src="${it.thumb || it.direct}" alt="" loading="lazy"></a>
+      <div class="my-links">
+        ${it.direct ? `<a href="${it.direct}" target="_blank" rel="noreferrer">direct</a>` : ""}
+        ${it.view ? `<a href="${it.view}" target="_blank" rel="noreferrer">view</a>` : ""}
+      </div>
+    </div>`).join("");
+}
+
 async function loadMy() {
   try {
     const res = await fetch("/api/v1/my");
     const data = await res.json();
-    const grid = $("#myGrid");
-    if (!data.items.length) { grid.innerHTML = `<p class="muted">No uploads found.</p>`; return; }
-    grid.innerHTML = data.items.map((it) => `
-      <div class="my-item">
-        <div><label><input type="checkbox" class="my-check" data-hash="${it.hash || ""}"> select</label></div>
-        <a href="${it.view || it.direct}" target="_blank" rel="noreferrer"><img src="${it.thumb || it.direct}" alt="" loading="lazy"></a>
-        <div class="my-links">
-          ${it.direct ? `<a href="${it.direct}" target="_blank" rel="noreferrer">direct</a>` : ""}
-          ${it.view ? `<a href="${it.view}" target="_blank" rel="noreferrer">view</a>` : ""}
-        </div>
-      </div>`).join("");
+    myItems = data.items || [];
+    renderMy(myItems);
   } catch {
     $("#myGrid").innerHTML = `<p class="muted">Could not load My uploads.</p>`;
   }
@@ -325,10 +403,14 @@ $("#uncheck_all").onclick = (e) => { e.preventDefault(); document.querySelectorA
 $("#delete_checked").onclick = async (e) => {
   e.preventDefault();
   const hashes = [...document.querySelectorAll(".my-check:checked")].map((c) => c.dataset.hash).filter(Boolean);
-  if (!hashes.length) return;
+  if (!hashes.length) {
+    toast("warning", "Nothing selected", "Tick the uploads you want to delete first.");
+    return;
+  }
   for (const h of hashes) {
     await fetch("/api/v1/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ hash: h }) });
   }
+  toast("success", `Deleted ${hashes.length} upload${hashes.length > 1 ? "s" : ""}`, "");
   loadMy();
 };
 
