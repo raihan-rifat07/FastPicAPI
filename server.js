@@ -1,6 +1,8 @@
 import express from "express";
 import multer from "multer";
+import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
   LIMITS, FastPicError, uploadFiles, uploadUrls, getMy, deletePic,
@@ -11,6 +13,19 @@ import { listHistory, addHistory, removeHistory } from "./src/history.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+
+// Frontend is served minified only: readable source lives in assets-src/
+// (outside public/, so express.static can never serve it) and is minified
+// into public/dist/ at build time. If a deploy skipped the build step,
+// generate dist/ once here so the UI never 404s.
+if (!fs.existsSync(path.join(__dirname, "public", "dist", "app.min.js")) ||
+    !fs.existsSync(path.join(__dirname, "public", "dist", "styles.min.css"))) {
+  try {
+    execFileSync(process.execPath, ["scripts/minify.mjs"], { cwd: __dirname, stdio: "inherit" });
+  } catch {
+    console.error("WARNING: frontend minify step failed — /dist assets may be missing");
+  }
+}
 
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static(path.join(__dirname, "public")));
