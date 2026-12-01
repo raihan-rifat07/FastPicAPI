@@ -1,134 +1,146 @@
-# FastPicAPI ⚡
+<div align="center">
 
-**FastPic.org Guest Image Hosting API — Reverse Engineered, No API Key, No Account.**
+![FastPicAPI](docs/banner.png)
 
-A polished, self-hostable interface and REST API for [FastPic.org](https://fastpic.org), built around its guest-upload workflow. Upload images, generate screenshots, extract video frames, and retrieve shareable image links — without creating a FastPic account or configuring an API key.
+**FastPic.org guest image hosting — REST API + web UI. No account, no API key.**
 
-<p align="center">
-  **FastPicAPI v1.2.0**
-  <br />
-  Guest uploads · REST API · Screenshot capture · Video frames
-</p>
+[![Node.js](https://img.shields.io/badge/Node.js-20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
+[![Express](https://img.shields.io/badge/Express-4.21-000000?logo=express&logoColor=white)](https://expressjs.com)
+[![Version](https://img.shields.io/badge/version-1.2.0-2f66ff)](https://github.com/raihan-rifat07/FastPicAPI/releases/tag/v1.2.0)
+[![No API key](https://img.shields.io/badge/API%20key-not%20required-067647)](#configuration)
 
----
+[API Reference](#api-reference) · [Quick Start](#quick-start) · [Deploy](#deployment)
 
-## ✨ Features
-
-### Image Uploads
-- **Computer uploads** — Upload up to 30 images simultaneously.
-- **URL uploads** — Import up to 30 images directly from image URLs.
-- **Drag and drop** — Drop files into the uploader.
-- **Per-file controls** — Remove individual files before uploading.
-- **Upload progress** — Track upload progress through the interface.
-- **Multiple formats** — GIF, JPEG, PNG, WebP, BMP, AVIF and JXL.
-- **File size limits** — 25 MB per computer upload and 10 MB per URL upload.
-
-### FastPic Upload Options
-- Preview caption: size, text, filename or none.
-- Configurable preview size.
-- Image resizing from 150 to 800.
-- Image rotation.
-- Optimize images to JPEG.
-- Poster mode for unrestricted hotlinking.
-
-### Generated Links
-
-Every uploaded image can return:
-
-- Direct image URL
-- Preview BBCode
-- Full-image BBCode
-- HTML embed code
-- Markdown link
-- Summary links block
-
-### Additional Tools
-- **Screenshot from URL** — Render a webpage using headless Chrome and upload its screenshot.
-- **Video frame extraction** — Extract a frame from an uploaded video or direct video URL using FFmpeg.
-- **My uploads** — View uploads associated with the current browser. The site keeps this list for one week.
-- **Delete uploads** — Select and delete previously uploaded images.
-- **Persistent settings** — Save uploader preferences in the browser.
-- **Hotlink warning** — Dismissible warning for image hotlinking.
-- **Bilingual interface** — English and Russian language toggle.
-
-### Interface & Documentation
-- Sfile-style uploader interface.
-- Rules and About pages.
-- FP Uploader page.
-- Built-in API documentation section.
+</div>
 
 ---
 
-## 🚀 Quick Start
+## Table of Contents
+
+- [What it does](#what-it-does)
+- [Features](#features)
+- [Quick Start](#quick-start)
+- [API Reference](#api-reference)
+- [Upload Response](#upload-response)
+- [Architecture](#architecture)
+- [How it talks to FastPic](#how-it-talks-to-fastpic)
+- [Configuration](#configuration)
+- [Deployment](#deployment)
+- [Testing](#testing)
+- [Limitations & Responsible Use](#limitations--responsible-use)
+- [Changelog](#changelog)
+- [Contributing](#contributing)
+
+---
+
+## What it does
+
+FastPicAPI is a polished, self-hostable interface and REST API for [FastPic.org](https://fastpic.org), built around its guest-upload workflow. Upload images, generate screenshots, extract video frames, and retrieve shareable image links — without creating a FastPic account or configuring an API key.
+
+Every upload returns direct links plus ready-to-paste BBCode, HTML and Markdown embeds. The web UI mirrors the FastPic workflow (Sfile-style uploader) with Rules, About and FP Uploader pages, a bilingual English/Russian toggle, and persistent uploader settings saved in the browser.
+
+---
+
+## Features
+
+### Uploads
+
+| Feature | Details |
+|---|---|
+| Computer upload | Up to 30 images per request, drag-and-drop, per-file remove before upload |
+| URL upload | Up to 30 images imported directly from image URLs |
+| Formats | GIF, JPEG, PNG, WebP, BMP, AVIF, JXL |
+| Size limits | 25 MB per computer upload · 10 MB per URL upload |
+| Progress | Upload progress shown in the interface |
+
+### FastPic upload options
+
+| Option | Details |
+|---|---|
+| Preview caption | Size, text, filename, or none |
+| Preview size | Configurable, up to 400 px |
+| Resize | 150 / 320 / 500 / 640 / 800 px |
+| Rotate | 0° / 90° / 180° / 270° |
+| Optimize | Convert to JPEG (quality 1–99, default 75) |
+| Poster mode | Unrestricted hotlinking |
+
+### Generated links
+
+Every uploaded image returns a direct image URL, thumbnail URL, view page, preview BBCode, full-image BBCode, HTML embed code, Markdown link, and a summary links block.
+
+### Additional tools
+
+| Tool | Details |
+|---|---|
+| Screenshot from URL | Renders a webpage in headless Chrome and uploads the screenshot |
+| Video frame extraction | Extracts a frame from an uploaded video or a direct video URL (FFmpeg) |
+| My uploads | Uploads linked to the current browser, kept for one week |
+| Delete uploads | Select and delete previously uploaded images |
+| Hotlink warning | Dismissible warning for image hotlinking |
+| Bilingual UI | English / Russian toggle |
+
+---
+
+## Quick Start
 
 ### Requirements
 
-- Node.js
+- Node.js 20+
 - npm
-- Internet connection
+- Internet access (uploads go to fastpic.org)
+- Headless Chrome — only for screenshot capture
+- FFmpeg — only for video frame extraction
 
-### Installation
+<details>
+<summary><strong>Install & run</strong></summary>
 
 ```bash
-git clone <your-repository-url>
+git clone https://github.com/raihan-rifat07/FastPicAPI.git
 cd FastPicAPI
 npm install
-```
-
-### Start the Server
-
-```bash
 npm start
 ```
 
-The application starts on:
-
-```text
-http://localhost:3000
-```
-
-### Run Tests
+Open `http://localhost:3000`. The API base is `http://localhost:3000/api/v1`.
 
 ```bash
-npm test
+npm test   # parser + resolver tests (see Testing)
 ```
 
-The project includes 5 parser tests based on real captured FastPic pages.
+</details>
 
 ---
 
-## 📡 REST API
+## API Reference
 
-Base URL:
-
-```text
-http://localhost:3000/api/v1
-```
+Base URL: `http://localhost:3000/api/v1`
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/upload` | Upload images from computer |
+| `POST` | `/upload` | Upload images from computer (multipart `file[]`) |
 | `POST` | `/upload/url` | Upload images from URLs |
 | `POST` | `/screenshot` | Capture a webpage screenshot |
 | `POST` | `/video-frame` | Extract and upload a video frame |
-| `GET` | `/my` | Retrieve uploads from the last week |
+| `GET` | `/my` | Uploads from the last week (browser session) |
 | `POST` | `/delete` | Delete an uploaded image |
-| `GET` | `/limits` | Retrieve supported formats and limits |
-| `GET` | `/system/health` | API health check |
+| `GET` | `/limits` | Supported formats and limits |
+| `GET` | `/hosts` | Upstream host info + endpoint map |
+| `GET` | `/system/health` | Health check |
 
-### 1. Upload Images
+### Upload images
 
 ```http
 POST /api/v1/upload
 Content-Type: multipart/form-data
 ```
 
-Upload using the `file[]` multipart field, with optional upload settings.
+Multipart field `file[]` (max 30 files, 25 MB each). FastPic options can be sent as form fields: `check_thumb`, `thumb_text`, `thumb_size`, `check_orig_resize`, `orig_resize`, `check_orig_rotate`, `orig_rotate`, `check_optimization`, `jpeg_quality`, `check_poster`.
 
-- Maximum 30 images per request.
-- Maximum 25 MB per image.
+```bash
+curl -F "file[]=@photo.jpg" http://localhost:3000/api/v1/upload
+```
 
-### 2. Upload from URLs
+### Upload from URLs
 
 ```http
 POST /api/v1/upload/url
@@ -144,9 +156,9 @@ Content-Type: application/json
 }
 ```
 
-Optional FastPic upload settings can be supplied alongside the URL list.
+Optional FastPic upload settings can be supplied alongside the URL list. Max 30 URLs per request, 10 MB per image.
 
-### 3. Capture a Screenshot
+### Capture a screenshot
 
 ```http
 POST /api/v1/screenshot
@@ -162,18 +174,11 @@ Content-Type: application/json
 }
 ```
 
-The server renders the supplied webpage in headless Chrome and uploads the resulting screenshot.
+The server renders the page in headless Chrome and uploads the resulting screenshot. Returns `502` with a clear message when no headless Chrome is installed on the server.
 
-### 4. Extract a Video Frame
+### Extract a video frame
 
-Upload a video using multipart form data, or provide a direct video URL.
-
-Example JSON request:
-
-```http
-POST /api/v1/video-frame
-Content-Type: application/json
-```
+Send a video file as multipart field `video`, or a direct video URL as JSON:
 
 ```json
 {
@@ -182,17 +187,17 @@ Content-Type: application/json
 }
 ```
 
-The `at` field specifies the frame extraction time in seconds.
+`at` is the frame time in seconds. The URL must return a `video/*` content type — a share/page link is rejected with `400`.
 
-### 5. Retrieve Your Uploads
+### Retrieve your uploads
 
 ```http
 GET /api/v1/my
 ```
 
-Returns the uploads associated with the current browser session. The FastPic upload list is retained for one week.
+Returns uploads associated with the current browser session. FastPic keeps this list for one week.
 
-### 6. Delete an Image
+### Delete an image
 
 ```http
 POST /api/v1/delete
@@ -205,27 +210,46 @@ Content-Type: application/json
 }
 ```
 
-### 7. Retrieve Upload Limits
+### Limits & hosts
 
-```http
-GET /api/v1/limits
+```bash
+curl http://localhost:3000/api/v1/limits
+curl http://localhost:3000/api/v1/hosts
 ```
 
-Returns supported formats and upload limits.
+`GET /hosts` returns the upstream host (`fastpic.org`), the auth model ("none — guest upload, cookie identity only"), and a map of every endpoint.
 
-### 8. Health Check
+### Health check
 
-```http
-GET /api/v1/system/health
+```bash
+curl http://localhost:3000/api/v1/system/health
 ```
 
-Use this endpoint to check whether the API service is responding.
+```json
+{ "ok": true, "service": "fastpic-api", "version": "1.2.0", "timestamp": "2026-12-01T00:00:00.000Z" }
+```
+
+### Status codes & errors
+
+| Status | Meaning |
+|---|---|
+| `200` | Success — `{ "ok": true, ... }` |
+| `400` | Bad request (no file, bad URL, unsupported format, over the 30-file cap) |
+| `413` | File over the 25 MB limit |
+| `502` | FastPic upstream failed, or screenshot/video tooling unavailable |
+| `500` | Unexpected server error |
+
+All errors share one shape:
+
+```json
+{ "ok": false, "error": "no file uploaded (field name is file[])" }
+```
 
 ---
 
-## 📦 Upload Response
+## Upload Response
 
-Each uploaded image returns an item with the following fields:
+Each uploaded image returns an item with these fields:
 
 | Field | Description |
 |---|---|
@@ -242,74 +266,57 @@ Each uploaded image returns an item with the following fields:
 
 ---
 
-## 🔬 Reverse Engineering
+## Architecture
 
-FastPicAPI maps the guest-upload protocol used by FastPic.org.
+```mermaid
+flowchart LR
+    UI["Web UI<br/>public/index.html<br/>uploader · screenshot · video frame · my uploads"]
+    API["Express server<br/>server.js<br/>multer · JSON · static"]
+    CORE["src/fastpic.js<br/>upload · parse · delete<br/>session + cookies"]
+    CAP["src/capture.js<br/>headless Chrome<br/>FFmpeg"]
+    HIST["src/history.js<br/>local upload history"]
+    UP["fastpic.org<br/>guest upload protocol<br/>POST /uploadmulti<br/>POST /upload_copy"]
 
-**Protocol verified: November 30, 2026**
-
-### Upload Workflow
-
-FastPic uses two primary upload endpoints:
-
-| Endpoint | Purpose |
-|---|---|
-| `POST /uploadmulti` | Upload files |
-| `POST /upload_copy` | Upload images from URLs |
-
-For URL uploads, the `files` field contains newline-separated image URLs.
-
-The upload requests use the following fields:
-
-```text
-uploading=1
-fp=not-loaded
-```
-
-After a successful upload, FastPic responds with:
-
-```http
-HTTP/1.1 200 OK
-Refresh: 0;url=/session/...
-```
-
-The response body is empty. The generated session page contains four code inputs for each uploaded image.
-
-### Session Identity
-
-FastPic uses browser cookies for session identity:
-
-```text
-fp_n_uid
-fp_uis
-fp_sid
-```
-
-### Delete Workflow
-
-Image deletion uses:
-
-```http
-POST /my.php?act=delete
-```
-
-The image identifier is submitted using:
-
-```text
-pics[<hash>]=on
+    UI --> API
+    API --> CORE
+    API --> CAP
+    API --> HIST
+    CORE --> UP
+    CAP --> UP
 ```
 
 ---
 
-## ⚙️ Configuration
+## How it talks to FastPic
+
+Protocol verified against the live site on **2026-11-30**. FastPic has no public API — this project maps its guest-upload protocol:
+
+| Upstream endpoint | Purpose |
+|---|---|
+| `POST /uploadmulti` | File uploads |
+| `POST /upload_copy` | Uploads from URLs (`files` field = newline-separated URLs) |
+
+Upload requests send `uploading=1` and `fp=not-loaded`. On success FastPic answers with an empty body and a `Refresh: 0;url=/session/...` header; the session page contains four code inputs per uploaded image, which the parser reads.
+
+Session identity is cookie-based (`fp_n_uid`, `fp_uis`, `fp_sid`). Deletion posts to `/my.php?act=delete` with `pics[<hash>]=on`.
+
+### Internals worth knowing
+
+- **No API key, no account** — guest upload only; identity is the browser cookie jar.
+- **Hotlink cap** — images over 512 KB (or 1.164 MP) can only be preview-embedded, not hotlinked directly; the UI warns about this.
+- **Screenshot / video frame are server-side tools** — they need Chrome and FFmpeg installed where the server runs (the Docker image includes both).
+
+---
+
+## Configuration
 
 No environment variables are required for the default setup.
 
 | Variable | Default | Description |
 |---|---|---|
 | `FASTPIC_BASE_URL` | `https://fastpic.org` | FastPic upstream base URL |
-
-Example:
+| `PORT` | `3000` | Listen port |
+| `CHROME_BIN` | — | Path to headless Chrome (set in the Docker image) |
 
 ```env
 FASTPIC_BASE_URL=https://fastpic.org
@@ -317,106 +324,71 @@ FASTPIC_BASE_URL=https://fastpic.org
 
 ---
 
-## ☁️ Deployment
+## Deployment
 
-FastPicAPI includes deployment configurations for Render and Docker.
+### Render
 
-### Deploy on Render
+`render.yaml` is included (Node env, health check `/api/v1/system/health`). Deploy from the Blueprint or create a web service with start command `node server.js`.
 
-The repository includes:
+> No public live demo is linked here — the Render service for this repo was not reachable when this README was written (checked 2026-12-01). Deploy it yourself with the steps below.
 
-```text
-render.yaml
-```
+### Docker
 
-The configured health-check endpoint is:
-
-```text
-/api/v1/system/health
-```
-
-Use the included Render configuration to deploy the Node.js application.
-
-### Run with Docker
-
-The repository also includes a `Dockerfile`.
-
-Build the image:
+The image is based on `node:20-alpine` and bundles FFmpeg + Chromium so screenshot and video-frame features work out of the box.
 
 ```bash
 docker build -t fastpicapi .
-```
-
-Run the container:
-
-```bash
 docker run -p 3000:3000 fastpicapi
-```
-
-Open:
-
-```text
-http://localhost:3000
+# open http://localhost:3000
 ```
 
 ---
 
-## 📁 Project Overview
-
-The project provides three main layers:
-
-```text
-FastPicAPI
-│
-├── Web Interface
-│   ├── Image uploader
-│   ├── URL uploader
-│   ├── Screenshot capture
-│   ├── Video frame extraction
-│   └── My uploads
-│
-├── REST API
-│   ├── Image upload
-│   ├── URL upload
-│   ├── Screenshot API
-│   ├── Video frame API
-│   ├── Upload management
-│   └── Health and limits
-│
-└── FastPic Integration
-    ├── Guest upload protocol
-    ├── Session handling
-    ├── Result parsing
-    └── Image deletion
-```
-
----
-
-## 🧪 Testing
-
-Run the included test suite:
+## Testing
 
 ```bash
 npm test
 ```
 
-The current test suite contains **5 parser tests** using real captured FastPic pages.
+`test/fastpic.test.js` — **8 tests**, all offline, based on real captured FastPic pages:
+
+- `LIMITS` match the live site (formats, 30 files, 25 MB / 10 MB caps)
+- Session parsing: single upload, multi upload (2 files), empty page
+- My-uploads list parsing (`my.php`)
+- URL resolution: real image URL resolves; share/page links and plain HTML pages are rejected instead of being silently passed to FastPic
 
 ---
 
-## ⚠️ Important Notes
+## Limitations & Responsible Use
 
-- FastPicAPI relies on FastPic.org's guest-upload behavior.
-- No FastPic API key or account is required.
-- Upload limits and supported formats are determined by the mapped FastPic behavior.
-- URL uploads require accessible image URLs.
-- Screenshot capture depends on headless Chrome.
-- Video frame extraction depends on FFmpeg.
-- Upstream changes to FastPic may affect upload parsing, session handling, or deletion.
-- Only upload images and media that you have the right to use.
+- FastPicAPI relies on FastPic.org's guest-upload behavior. If FastPic changes its upload flow, session handling, or deletion endpoint, uploads may break until the parser is updated.
+- URL uploads need directly accessible image URLs; share/page links are rejected.
+- Screenshot capture depends on headless Chrome; video frame extraction depends on FFmpeg. Both return an honest `502` when the tooling is missing.
+- Uploads are tied to a browser session and listed for one week — there is no permanent account or library.
+- Only upload images and media you have the right to use. Do not use this to hotlink or re-host content you don't own, and respect FastPic.org's own rules (linked in the UI's Rules page).
 
 ---
 
-## 📄 License
+## Changelog
 
-See the repository's license file for licensing terms.
+- **v1.2.0** — Current. Polished Sfile-style UI, sileo toasts, gooey search tabs.
+- **v1.1.0** — Polished Sfile-style UI (light bg, blue accent, serif hero).
+- **v1.0.0** — Initial release: guest upload protocol, URL upload, screenshot, video frame, my-uploads, delete.
+
+## Roadmap
+
+No public roadmap is published yet. Suggestions and bug reports are welcome as GitHub issues — upstream FastPic changes and parser fixes take priority.
+
+---
+
+## Contributing
+
+1. Fork the repo and create a branch for your change.
+2. Keep the UI and the API in sync — every UI action should have a matching API route.
+3. Add or update tests in `test/` using real captured FastPic pages, not invented responses.
+4. Run `npm test` before opening a pull request.
+5. Never commit credentials; the project needs none by design.
+
+---
+
+*FastPicAPI is an independent client for FastPic.org's guest-upload workflow. It is not affiliated with or endorsed by FastPic.org.*
