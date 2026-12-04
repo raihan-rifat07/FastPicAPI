@@ -1,6 +1,6 @@
 {
   "name": "fastpic-api",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "description": "FastPic (fastpic.org) guest image hosting — full reverse engineering, no API key, same UI as the site.",
