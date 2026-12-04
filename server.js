@@ -9,6 +9,8 @@ import {
 } from "./src/fastpic.js";
 import { screenshotUrl, videoFrame, screenshotAvailable } from "./src/capture.js";
 import { listHistory, addHistory, removeHistory } from "./src/history.js";
+import { fetchGuarded, assertPublicHostname, SsrfError } from "./src/ssrf.js";
+import { rateLimit } from "./src/ratelimit.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -28,6 +30,7 @@ if (!fs.existsSync(path.join(__dirname, "public", "dist", "app.min.js")) ||
 }
 
 app.use(express.json({ limit: "1mb" }));
+app.use("/api/v1", rateLimit({ windowMs: 60_000, max: 120 }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const upload = multer({
@@ -107,10 +110,11 @@ app.post("/api/v1/upload", (req, res, next) => {
 
 // POST /api/v1/screenshot — { url, width?, height?, fullPage?, waitMs? }
 // Renders the page in headless Chrome, captures a PNG, uploads it to fastpic.
-app.post("/api/v1/screenshot", async (req, res, next) => {
+app.post("/api/v1/screenshot", rateLimit({ windowMs: 60_000, max: 30 }), async (req, res, next) => {
   try {
     const url = String(req.body?.url || "");
-    if (!/^(https?:\/\/|file:\/\/)/.test(url)) return res.status(400).json({ ok: false, error: "url must be an http(s) page URL" });
+    if (!/^https?:\/\//.test(url)) return res.status(400).json({ ok: false, error: "url must be an http(s) page URL" });
+    await assertPublicHostname(new URL(url).hostname);
     if (!screenshotAvailable()) return res.status(502).json({ ok: false, error: "screenshot capture is not available on this server (no headless Chrome installed)" });
     const shot = await screenshotUrl(url, {
       width: Math.min(2560, Math.max(320, Number(req.body?.width) || 1280)),
@@ -123,7 +127,7 @@ app.post("/api/v1/screenshot", async (req, res, next) => {
     addHistory(result.items.map((i) => ({ ...i, source: "screenshot" })));
     res.json({ ok: true, count: result.items.length, sessionUrl: result.sessionUrl, items: result.items });
   } catch (e) {
-    next(e instanceof FastPicError ? e : new FastPicError(`screenshot failed: ${e.message}`));
+    next(e instanceof FastPicError || e instanceof SsrfError ? e : new FastPicError(`screenshot failed: ${e.message}`));
   }
 });
 
@@ -133,7 +137,7 @@ const videoUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 250 * 1024 * 1024, files: 1 },
 });
-app.post("/api/v1/video-frame", (req, res, next) => {
+app.post("/api/v1/video-frame", rateLimit({ windowMs: 60_000, max: 30 }), (req, res, next) => {
   videoUpload.single("video")(req, res, async (err) => {
     if (err) return next(err);
     try {
@@ -146,12 +150,10 @@ app.post("/api/v1/video-frame", (req, res, next) => {
         tmp = path.join(os.tmpdir(), `fp-vid-${Date.now()}.${(req.file.originalname.split(".").pop() || "mp4").toLowerCase()}`);
         fs.writeFileSync(tmp, req.file.buffer);
       } else if (typeof req.body?.url === "string" && /^https?:\/\//.test(req.body.url)) {
-        const r = await fetch(req.body.url, { headers: { "User-Agent": "Mozilla/5.0" } });
-        if (!r.ok) return res.status(400).json({ ok: false, error: `video URL returned HTTP ${r.status}` });
-        const ct = (r.headers.get("content-type") || "").split(";")[0];
-        if (!ct.startsWith("video/")) return res.status(400).json({ ok: false, error: `that URL is not a direct video (${ct || "not a video"}) — use a direct .mp4/.webm link` });
+        const dl = await fetchGuarded(req.body.url, { maxBytes: 250 * 1024 * 1024, timeoutMs: 120000, headers: { "User-Agent": "Mozilla/5.0" } });
+        if (!dl.contentType.startsWith("video/")) return res.status(400).json({ ok: false, error: `that URL is not a direct video (${dl.contentType || "not a video"}) — use a direct .mp4/.webm link` });
         tmp = path.join(os.tmpdir(), `fp-vid-${Date.now()}.mp4`);
-        fs.writeFileSync(tmp, Buffer.from(await r.arrayBuffer()));
+        fs.writeFileSync(tmp, dl.buffer);
       } else {
         return res.status(400).json({ ok: false, error: "send a video file (field \"video\") or a direct video URL { \"url\" }" });
       }
@@ -164,12 +166,12 @@ app.post("/api/v1/video-frame", (req, res, next) => {
       } finally {
         try { fs.unlinkSync(tmp); } catch { /* ignore */ }
       }
-    } catch (e) { next(e instanceof FastPicError ? e : new FastPicError(`video frame failed: ${e.message}`)); }
+    } catch (e) { next(e instanceof FastPicError || e instanceof SsrfError ? e : new FastPicError(`video frame failed: ${e.message}`)); }
   });
 });
 
 // POST /api/v1/upload/url — { urls: ["https://..."], ...options }
-app.post("/api/v1/upload/url", async (req, res, next) => {
+app.post("/api/v1/upload/url", rateLimit({ windowMs: 60_000, max: 30 }), async (req, res, next) => {
   try {
     const urls = Array.isArray(req.body?.urls) ? req.body.urls.filter((u) => typeof u === "string" && /^https?:\/\//.test(u)) : [];
     if (!urls.length) return res.status(400).json({ ok: false, error: "urls must be a non-empty array of http(s) URLs" });
@@ -216,7 +218,7 @@ app.use((err, _req, res, _next) => {
     if (err.code === "LIMIT_FILE_COUNT") return res.status(400).json({ ok: false, error: `max ${LIMITS.maxFiles} files per upload` });
     return res.status(400).json({ ok: false, error: err.message });
   }
-  const status = err instanceof FastPicError ? err.status : 500;
+  const status = err instanceof FastPicError ? err.status : err instanceof SsrfError ? err.status : 500;
   res.status(status).json({ ok: false, error: err.message || "internal error" });
 });
 

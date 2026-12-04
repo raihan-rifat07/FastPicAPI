@@ -10,6 +10,8 @@
 //   POST /my.php?act=delete (pics[<hash>]=on) -> 302, image gone (direct URL 404s)
 // Identity is cookie-based: fp_n_uid + fp_uis from the homepage, fp_sid after upload.
 
+import { fetchGuarded, SsrfError } from "./ssrf.js";
+
 const BASE_URL = (process.env.FASTPIC_BASE_URL || "https://fastpic.org").replace(/\/$/, "");
 const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
 const TIMEOUT_MS = Number(process.env.FASTPIC_TIMEOUT_MS || 120000);
@@ -200,39 +202,31 @@ export async function uploadFiles(files, opts = {}) {
  *  gracefully: a share link (Google share, Pinterest page, ...) is HTML, not
  *  an image, and fastpic silently returns the home page for it. */
 export async function resolveImageUrl(input) {
-  // Note: fetch's redirect:"follow" follows 301/302/303/307/308; send a plain
-  // GET (no Range header) and rely on redirect:follow.
-  let url = input;
-  let res;
+  // Guarded fetch: DNS/IP check before fetch and on every redirect hop,
+  // streaming 10 MB cap — the content-length header is NOT trusted.
+  // NOTE residual caveat: uploadUrls() hands the validated URL to fastpic.org,
+  // which re-fetches it itself — a DNS change between our probe and fastpic's
+  // fetch can't be fully prevented from here.
+  let dl;
   try {
-    res = await fetchWithTimeout(url, {
-      method: "GET",
+    dl = await fetchGuarded(input, {
+      maxBytes: LIMITS.maxUrlBytes,
+      timeoutMs: TIMEOUT_MS,
       headers: { "User-Agent": UA, Accept: "image/*,*/*;q=0.8" },
-      redirect: "follow",
     });
   } catch (e) {
-    throw new FastPicError(`could not reach that URL (${e.message})`, 400);
+    if (e instanceof SsrfError) throw new FastPicError(e.message, 400);
+    throw e;
   }
-  url = res.url || url;
-  // Some hosts answer the first hop with a 302 to a non-image page; fetch
-  // follows it, so a non-2xx here means the final hop failed.
-  if (res.status >= 300 && res.status < 400) {
-    throw new FastPicError(`that link redirects to a page, not a direct image (${url}) — use a direct image link (ends in .jpg / .png / .webp …)`, 400);
-  }
-  if (!res.ok) throw new FastPicError(`that URL returned HTTP ${res.status}`, 400);
-  const ct = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-  if (!ct.startsWith("image/")) {
+  const url = dl.finalUrl;
+  if (!dl.contentType.startsWith("image/")) {
     throw new FastPicError(
-      `that link is not a direct image — it returns ${ct || "a web page"} (${url}). ` +
+      `that link is not a direct image — it returns ${dl.contentType || "a web page"} (${url}). ` +
       `Use a direct image link (one that ends in .jpg / .png / .webp …), not a share or gallery page.`,
       400,
     );
   }
-  const len = Number(res.headers.get("content-length") || 0);
-  if (len > LIMITS.maxUrlBytes) {
-    throw new FastPicError(`that image is bigger than fastpic's 10 MB from-URL limit`, 400);
-  }
-  return { url, contentType: ct, size: len || null };
+  return { url, contentType: dl.contentType, size: dl.buffer.byteLength };
 }
 
 export async function uploadUrls(urls, opts = {}) {
