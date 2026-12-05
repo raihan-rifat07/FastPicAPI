@@ -1,45 +1,83 @@
-<div align="center">
+<!-- ==================== HEADER ==================== -->
+
+<p align="center">
+  <img src="public/logo.svg" alt="FastPicAPI Logo" width="110">
+</p>
+
+<h1 align="center">FastPicAPI</h1>
+
+<p align="center">
+  <strong>FastPic.org guest image hosting — REST API + web UI. No account, no API key.</strong>
+</p>
+
+<p align="center">
+  Built with Node.js, Express, and Vanilla JavaScript.
+  <br>
+  Upload images, capture screenshots, extract video frames, and get shareable links — without creating a FastPic account or configuring an API key.
+</p>
+
+<p align="center">
+  <a href="https://github.com/raihan-rifat07/FastPicAPI">
+    <img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github" alt="GitHub">
+  </a>
+  <a href="https://fastpic.org">
+    <img src="https://img.shields.io/badge/FastPic.org-Upstream-2f66ff?style=for-the-badge" alt="FastPic.org">
+  </a>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/github/stars/raihan-rifat07/FastPicAPI?style=for-the-badge&logo=github&label=Stars" alt="Stars">
+  <img src="https://img.shields.io/github/forks/raihan-rifat07/FastPicAPI?style=for-the-badge&logo=github&label=Forks" alt="Forks">
+  <img src="https://img.shields.io/github/issues/raihan-rifat07/FastPicAPI?style=for-the-badge&label=Issues" alt="Issues">
+  <img src="https://img.shields.io/github/last-commit/raihan-rifat07/FastPicAPI?style=for-the-badge&label=Last Commit" alt="Last Commit">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Node.js-20-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js">
+  <img src="https://img.shields.io/badge/Express-4.21-000000?style=flat-square&logo=express&logoColor=white" alt="Express">
+  <img src="https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="JavaScript">
+  <img src="https://img.shields.io/badge/Version-1.2.1-2f66ff?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/API%20key-not%20required-067647?style=flat-square" alt="No API key">
+</p>
+
+<p align="center">
+  <a href="#overview">Overview</a> ·
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#api-reference">API Reference</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#deployment">Deployment</a>
+</p>
+
+---
+
+## Screenshots
 
 ![FastPicAPI](docs/banner.png)
 
-**FastPic.org guest image hosting — REST API + web UI. No account, no API key.**
+> No public live demo is confirmed for this project — the Render service for this repo was not reachable when the previous README was written (checked 2026-12-01). Run it locally or deploy it yourself with the steps in [Deployment](#deployment).
 
-[![Node.js](https://img.shields.io/badge/Node.js-20-339933?logo=node.js&logoColor=white)](https://nodejs.org)
-[![Express](https://img.shields.io/badge/Express-4.21-000000?logo=express&logoColor=white)](https://expressjs.com)
-[![Version](https://img.shields.io/badge/version-1.2.0-2f66ff)](https://github.com/raihan-rifat07/FastPicAPI/releases/tag/v1.2.0)
-[![No API key](https://img.shields.io/badge/API%20key-not%20required-067647)](#configuration)
+## Overview
 
-[API Reference](#api-reference) · [Quick Start](#quick-start) · [Deploy](#deployment)
+**FastPicAPI** is a polished, self-hostable interface and REST API for [FastPic.org](https://fastpic.org), built around its guest-upload workflow.
 
-</div>
-
----
-
-## Table of Contents
-
-- [What it does](#what-it-does)
-- [Features](#features)
-- [Quick Start](#quick-start)
-- [API Reference](#api-reference)
-- [Upload Response](#upload-response)
-- [Architecture](#architecture)
-- [How it talks to FastPic](#how-it-talks-to-fastpic)
-- [Configuration](#configuration)
-- [Deployment](#deployment)
-- [Testing](#testing)
-- [Limitations & Responsible Use](#limitations--responsible-use)
-- [Changelog](#changelog)
-- [Contributing](#contributing)
-
----
-
-## What it does
-
-FastPicAPI is a polished, self-hostable interface and REST API for [FastPic.org](https://fastpic.org), built around its guest-upload workflow. Upload images, generate screenshots, extract video frames, and retrieve shareable image links — without creating a FastPic account or configuring an API key.
+Upload images, generate screenshots, extract video frames, and retrieve shareable image links — without creating a FastPic account or configuring an API key.
 
 Every upload returns direct links plus ready-to-paste BBCode, HTML and Markdown embeds. The web UI mirrors the FastPic workflow (Sfile-style uploader) with Rules, About and FP Uploader pages, a bilingual English/Russian toggle, and persistent uploader settings saved in the browser.
 
----
+### Project Highlights
+
+| Component | Technology |
+|---|---|
+| Backend | Node.js 20 + Express 4.21 |
+| Frontend | HTML, CSS, Vanilla JavaScript |
+| Upload handling | Multer (multipart) |
+| Screenshot capture | Headless Chrome |
+| Video frames | FFmpeg |
+| Upload history | Local JSON file |
+| Upstream | FastPic.org guest-upload protocol |
+| Deployment | Render / Docker |
 
 ## Features
 
@@ -79,41 +117,61 @@ Every uploaded image returns a direct image URL, thumbnail URL, view page, previ
 | Hotlink warning | Dismissible warning for image hotlinking |
 | Bilingual UI | English / Russian toggle |
 
----
+## Architecture
 
-## Quick Start
+```mermaid
+flowchart LR
+    UI["Web UI<br/>public/index.html<br/>uploader · screenshot · video frame · my uploads"]
+    API["Express server<br/>server.js<br/>multer · JSON · static"]
+    CORE["src/fastpic.js<br/>upload · parse · delete<br/>session + cookies"]
+    CAP["src/capture.js<br/>headless Chrome<br/>FFmpeg"]
+    HIST["src/history.js<br/>local upload history"]
+    GUARD["src/ssrf.js<br/>SSRF guard<br/>public-host + redirect checks"]
+    UP["fastpic.org<br/>guest upload protocol<br/>POST /uploadmulti<br/>POST /upload_copy"]
 
-### Requirements
-
-- Node.js 20+
-- npm
-- Internet access (uploads go to fastpic.org)
-- Headless Chrome — only for screenshot capture
-- FFmpeg — only for video frame extraction
-
-<details>
-<summary><strong>Install & run</strong></summary>
-
-```bash
-git clone https://github.com/raihan-rifat07/FastPicAPI.git
-cd FastPicAPI
-npm install
-npm start
+    UI --> API
+    API --> CORE
+    API --> CAP
+    API --> HIST
+    API --> GUARD
+    CORE --> UP
+    CAP --> UP
 ```
 
-Open `http://localhost:3000`. The API base is `http://localhost:3000/api/v1`.
+### Request Lifecycle
 
-```bash
-npm test   # parser + resolver tests (see Testing)
-```
+1. The browser uploads files (or image URLs) to the Express server.
+2. The server forwards the upload to FastPic.org using the guest-upload protocol.
+3. FastPic answers with a session redirect; the parser reads the session page for the generated links.
+4. The server returns direct links, thumbnails, and ready-to-paste BBCode, HTML, and Markdown embeds.
+5. URL uploads pass through the SSRF guard first — private IPs, non-HTTP schemes, and redirects to private hosts are rejected.
 
-</details>
+## How it talks to FastPic
 
----
+Protocol verified against the live site on **2026-11-30**. FastPic has no public API — this project maps its guest-upload protocol:
+
+| Upstream endpoint | Purpose |
+|---|---|
+| `POST /uploadmulti` | File uploads |
+| `POST /upload_copy` | Uploads from URLs (`files` field = newline-separated URLs) |
+
+Upload requests send `uploading=1` and `fp=not-loaded`. On success FastPic answers with an empty body and a `Refresh: 0;url=/session/...` header; the session page contains four code inputs per uploaded image, which the parser reads.
+
+Session identity is cookie-based (`fp_n_uid`, `fp_uis`, `fp_sid`). Deletion posts to `/my.php?act=delete` with `pics[<hash>]=on`.
+
+### Internals worth knowing
+
+- **No API key, no account** — guest upload only; identity is the browser cookie jar.
+- **Hotlink cap** — images over 512 KB (or 1.164 MP) can only be preview-embedded, not hotlinked directly; the UI warns about this.
+- **Screenshot / video frame are server-side tools** — they need Chrome and FFmpeg installed where the server runs (the Docker image includes both).
 
 ## API Reference
 
-Base URL: `http://localhost:3000/api/v1`
+**Base URL**
+
+```text
+http://localhost:3000/api/v1
+```
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -226,7 +284,7 @@ curl http://localhost:3000/api/v1/system/health
 ```
 
 ```json
-{ "ok": true, "service": "fastpic-api", "version": "1.2.0", "timestamp": "2026-12-01T00:00:00.000Z" }
+{ "ok": true, "service": "fastpic-api", "version": "1.2.1", "timestamp": "2026-12-01T00:00:00.000Z" }
 ```
 
 ### Status codes & errors
@@ -245,8 +303,6 @@ All errors share one shape:
 { "ok": false, "error": "no file uploaded (field name is file[])" }
 ```
 
----
-
 ## Upload Response
 
 Each uploaded image returns an item with these fields:
@@ -264,49 +320,60 @@ Each uploaded image returns an item with these fields:
 | `markdown` | Markdown link |
 | `filename` | Original filename |
 
----
+## Technology Stack
 
-## Architecture
+| Technology | Purpose |
+|---|---|
+| Node.js 20 | Backend runtime |
+| Express 4.21 | API framework |
+| Multer | Multipart upload handling |
+| Terser + clean-css | Frontend minification (build step) |
+| HTML5 / CSS3 | Frontend structure and styling |
+| JavaScript | Frontend logic |
+| Headless Chrome | Screenshot capture |
+| FFmpeg | Video frame extraction |
+| node:test | Backend testing |
 
-```mermaid
-flowchart LR
-    UI["Web UI<br/>public/index.html<br/>uploader · screenshot · video frame · my uploads"]
-    API["Express server<br/>server.js<br/>multer · JSON · static"]
-    CORE["src/fastpic.js<br/>upload · parse · delete<br/>session + cookies"]
-    CAP["src/capture.js<br/>headless Chrome<br/>FFmpeg"]
-    HIST["src/history.js<br/>local upload history"]
-    UP["fastpic.org<br/>guest upload protocol<br/>POST /uploadmulti<br/>POST /upload_copy"]
+## Installation
 
-    UI --> API
-    API --> CORE
-    API --> CAP
-    API --> HIST
-    CORE --> UP
-    CAP --> UP
+### Requirements
+
+- Node.js 20+
+- npm
+- Internet access (uploads go to fastpic.org)
+- Headless Chrome — only for screenshot capture
+- FFmpeg — only for video frame extraction
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/raihan-rifat07/FastPicAPI.git
+cd FastPicAPI
 ```
 
----
+### 2. Install Dependencies
 
-## How it talks to FastPic
+```bash
+npm install
+```
 
-Protocol verified against the live site on **2026-11-30**. FastPic has no public API — this project maps its guest-upload protocol:
+### 3. Start the Server
 
-| Upstream endpoint | Purpose |
-|---|---|
-| `POST /uploadmulti` | File uploads |
-| `POST /upload_copy` | Uploads from URLs (`files` field = newline-separated URLs) |
+```bash
+npm start
+```
 
-Upload requests send `uploading=1` and `fp=not-loaded`. On success FastPic answers with an empty body and a `Refresh: 0;url=/session/...` header; the session page contains four code inputs per uploaded image, which the parser reads.
+### 4. Open the Application
 
-Session identity is cookie-based (`fp_n_uid`, `fp_uis`, `fp_sid`). Deletion posts to `/my.php?act=delete` with `pics[<hash>]=on`.
+```text
+http://localhost:3000
+```
 
-### Internals worth knowing
+The API base is `http://localhost:3000/api/v1`.
 
-- **No API key, no account** — guest upload only; identity is the browser cookie jar.
-- **Hotlink cap** — images over 512 KB (or 1.164 MP) can only be preview-embedded, not hotlinked directly; the UI warns about this.
-- **Screenshot / video frame are server-side tools** — they need Chrome and FFmpeg installed where the server runs (the Docker image includes both).
+### Build step
 
----
+`npm run build` minifies the frontend sources in `assets-src/` into `public/dist/` (also runs automatically at server start if `dist/` is missing). Readable source is never served over HTTP.
 
 ## Configuration
 
@@ -322,7 +389,37 @@ No environment variables are required for the default setup.
 FASTPIC_BASE_URL=https://fastpic.org
 ```
 
----
+## Project Structure
+
+```text
+FastPicAPI/
+├── server.js            # Express entry point
+├── src/
+│   ├── fastpic.js       # Guest-upload protocol, parsing, delete
+│   ├── capture.js       # Screenshot + video frame capture
+│   ├── history.js       # Local upload history
+│   ├── ratelimit.js     # Rate limiting
+│   └── ssrf.js          # SSRF guard for URL uploads
+├── public/
+│   ├── index.html       # Web UI
+│   ├── logo.svg         # Logo
+│   ├── favicon.svg      # Favicon
+│   └── vendor/          # Toast + search-tab UI components
+├── assets-src/
+│   ├── js/app.js        # Frontend source (minified at build)
+│   └── css/styles.css   # Frontend styles (minified at build)
+├── scripts/
+│   └── minify.mjs       # Build-time minifier
+├── test/
+│   ├── fastpic.test.js  # Parser, resolver + SSRF tests
+│   └── fixture-*.html   # Real captured FastPic pages
+├── docs/
+│   └── banner.png       # README banner
+├── Dockerfile
+├── render.yaml
+├── package.json
+└── .env.example
+```
 
 ## Deployment
 
@@ -330,7 +427,7 @@ FASTPIC_BASE_URL=https://fastpic.org
 
 `render.yaml` is included (Node env, health check `/api/v1/system/health`). Deploy from the Blueprint or create a web service with start command `node server.js`.
 
-> No public live demo is linked here — the Render service for this repo was not reachable when this README was written (checked 2026-12-01). Deploy it yourself with the steps below.
+> No public live demo is linked here — the Render service for this repo was not reachable when the previous README was written (checked 2026-12-01). Deploy it yourself with the steps below.
 
 ### Docker
 
@@ -342,22 +439,19 @@ docker run -p 3000:3000 fastpicapi
 # open http://localhost:3000
 ```
 
----
-
 ## Testing
 
 ```bash
 npm test
 ```
 
-`test/fastpic.test.js` — **8 tests**, all offline, based on real captured FastPic pages:
+`test/fastpic.test.js` — **13 tests** (counted from the test file; pass status not re-verified in this cleanup), mostly offline, based on real captured FastPic pages:
 
 - `LIMITS` match the live site (formats, 30 files, 25 MB / 10 MB caps)
 - Session parsing: single upload, multi upload (2 files), empty page
 - My-uploads list parsing (`my.php`)
 - URL resolution: real image URL resolves; share/page links and plain HTML pages are rejected instead of being silently passed to FastPic
-
----
+- SSRF guard: private/loopback/link-local IPs blocked, `localhost` and `file://` URLs rejected, redirects re-validated, oversize bodies capped mid-stream
 
 ## Limitations & Responsible Use
 
@@ -367,19 +461,16 @@ npm test
 - Uploads are tied to a browser session and listed for one week — there is no permanent account or library.
 - Only upload images and media you have the right to use. Do not use this to hotlink or re-host content you don't own, and respect FastPic.org's own rules (linked in the UI's Rules page).
 
----
-
 ## Changelog
 
-- **v1.2.0** — Current. Polished Sfile-style UI, sileo toasts, gooey search tabs.
+- **v1.2.1** — SSRF guard for URL uploads (private-IP blocking, redirect re-validation, streaming size cap).
+- **v1.2.0** — Polished Sfile-style UI, sileo toasts, gooey search tabs.
 - **v1.1.0** — Polished Sfile-style UI (light bg, blue accent, serif hero).
 - **v1.0.0** — Initial release: guest upload protocol, URL upload, screenshot, video frame, my-uploads, delete.
 
 ## Roadmap
 
 No public roadmap is published yet. Suggestions and bug reports are welcome as GitHub issues — upstream FastPic changes and parser fixes take priority.
-
----
 
 ## Contributing
 
@@ -389,6 +480,20 @@ No public roadmap is published yet. Suggestions and bug reports are welcome as G
 4. Run `npm test` before opening a pull request.
 5. Never commit credentials; the project needs none by design.
 
+## Legal & Attribution
+
+FastPicAPI is an independent client for FastPic.org's guest-upload workflow. It is not affiliated with or endorsed by FastPic.org.
+
+The application accesses publicly available upstream behavior. Users are responsible for complying with applicable laws, upstream website terms, and content restrictions.
+
 ---
 
-*FastPicAPI is an independent client for FastPic.org's guest-upload workflow. It is not affiliated with or endorsed by FastPic.org.*
+<p align="center">
+  <strong>FastPicAPI</strong>
+  <br>
+  FastPic.org guest image hosting — REST API + web UI. No account, no API key.
+  <br><br>
+  <a href="https://github.com/raihan-rifat07/FastPicAPI">GitHub Repository</a>
+  <br>
+  <sub>Built with Node.js · Express · Vanilla JavaScript</sub>
+</p>
