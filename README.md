@@ -497,3 +497,9 @@ The application accesses publicly available upstream behavior. Users are respons
   <br>
   <sub>Built with Node.js · Express · Vanilla JavaScript</sub>
 </p>
+
+---
+
+## License
+Copyright (C) 2026 Raihan A. (raihan-rifat07).
+Licensed under the GNU Affero General Public License v3.0 (AGPL-3.0). See LICENSE for the full text.
