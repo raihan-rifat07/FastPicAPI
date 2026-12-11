@@ -230,11 +230,12 @@ export async function resolveImageUrl(input) {
 }
 
 export async function uploadUrls(urls, opts = {}) {
-  await ensureIdentity();
-  // Resolve + validate each URL first so a share page gives a clear error
-  // instead of fastpic's silent "no session link" failure.
+  // Resolve + validate each URL first so a share page (or private address)
+  // gives a clear 400 instead of fastpic's silent "no session link" failure
+  // — and so client errors aren't masked as 502 when fastpic is unreachable.
   const resolved = [];
   for (const u of urls) resolved.push((await resolveImageUrl(u)).url);
+  await ensureIdentity();
   const form = new FormData();
   form.set("files", resolved.join("\n"));
   appendFields(form, optionFields(opts));
@@ -260,6 +261,13 @@ export async function getMy() {
 export async function deletePic(hash) {
   if (!/^[0-9a-f]{32}$/i.test(hash)) throw new FastPicError("bad image hash", 400);
   await ensureIdentity();
+  // Only report success for an image this identity actually holds: an
+  // unknown/already-deleted hash used to return deleted:true because it
+  // was (trivially) absent from the list afterwards.
+  const before = await getMy();
+  if (!before.some((p) => p.hash.toLowerCase() === hash.toLowerCase())) {
+    return { ok: false, hash: hash.toLowerCase() };
+  }
   const form = new FormData();
   form.set(`pics[${hash.toLowerCase()}]`, "on");
   const res = await fetchWithTimeout(`${BASE_URL}/my.php?act=delete`, {

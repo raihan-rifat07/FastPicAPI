@@ -59,8 +59,25 @@ function extOf(name) {
   return (name.split(".").pop() || "").toLowerCase();
 }
 
+// Extension is attacker-controlled; verify magic bytes for the formats
+// fastpic accepts so e.g. HTML renamed .png is rejected here instead of
+// being forwarded upstream (where it hangs/rejects opaquely).
+function sniffImage(buf) {
+  if (!buf || buf.length < 12) return null;
+  const ascii = (a, b) => buf.toString("ascii", a, b);
+  if (buf[0] === 0x89 && ascii(1, 4) === "PNG") return "png";
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "jpg";
+  if (ascii(0, 6) === "GIF87a" || ascii(0, 6) === "GIF89a") return "gif";
+  if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP") return "webp";
+  if (ascii(0, 2) === "BM") return "bmp";
+  if (ascii(4, 8) === "ftyp" && (ascii(8, 12).startsWith("avif") || ascii(8, 12).startsWith("avis"))) return "avif";
+  if (buf[0] === 0xff && buf[1] === 0x0a) return "jxl";
+  if (ascii(4, 8) === "JXL ") return "jxl";
+  return null;
+}
+
 app.get("/api/v1/system/health", (_req, res) => {
-  res.json({ ok: true, service: "fastpic-api", version: "1.2.0", timestamp: new Date().toISOString() });
+  res.json({ ok: true, service: "fastpic-api", version: "1.2.1", timestamp: new Date().toISOString() });
 });
 
 app.get("/api/v1/limits", (_req, res) => {
@@ -95,6 +112,9 @@ app.post("/api/v1/upload", (req, res, next) => {
         if (!LIMITS.formats.includes(extOf(f.originalname))) {
           return res.status(400).json({ ok: false, error: `unsupported format .${extOf(f.originalname)} — allowed: ${LIMITS.formats.join(", ")}` });
         }
+        if (!sniffImage(f.buffer)) {
+          return res.status(400).json({ ok: false, error: `"${f.originalname}" is not a real image (${LIMITS.formats.join(", ")})` });
+        }
       }
       const opts = optsFromBody(req.body);
       const result = await uploadFiles(
@@ -127,7 +147,8 @@ app.post("/api/v1/screenshot", rateLimit({ windowMs: 60_000, max: 30 }), async (
     addHistory(result.items.map((i) => ({ ...i, source: "screenshot" })));
     res.json({ ok: true, count: result.items.length, sessionUrl: result.sessionUrl, items: result.items });
   } catch (e) {
-    next(e instanceof FastPicError || e instanceof SsrfError ? e : new FastPicError(`screenshot failed: ${e.message}`));
+    if (!(e instanceof FastPicError) && !(e instanceof SsrfError)) console.error("screenshot failed:", e);
+    next(e instanceof FastPicError || e instanceof SsrfError ? e : new FastPicError("screenshot failed — the page may have blocked the capture"));
   }
 });
 
@@ -145,9 +166,13 @@ app.post("/api/v1/video-frame", rateLimit({ windowMs: 60_000, max: 30 }), (req, 
       const os = await import("node:os");
       const path = await import("node:path");
       let tmp = null;
-      let at = req.body?.at != null ? Number(req.body.at) : null;
+      let at = req.body?.at != null && req.body?.at !== "" ? Number(req.body.at) : null;
+      if (at != null && (!Number.isFinite(at) || at < 0 || at > 86400)) {
+        return res.status(400).json({ ok: false, error: "at must be a number of seconds between 0 and 86400" });
+      }
       if (req.file) {
-        tmp = path.join(os.tmpdir(), `fp-vid-${Date.now()}.${(req.file.originalname.split(".").pop() || "mp4").toLowerCase()}`);
+        const ext = ["mp4", "webm", "mov", "mkv", "avi", "m4v"].includes(extOf(req.file.originalname)) ? extOf(req.file.originalname) : "mp4";
+        tmp = path.join(os.tmpdir(), `fp-vid-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`);
         fs.writeFileSync(tmp, req.file.buffer);
       } else if (typeof req.body?.url === "string" && /^https?:\/\//.test(req.body.url)) {
         const dl = await fetchGuarded(req.body.url, { maxBytes: 250 * 1024 * 1024, timeoutMs: 120000, headers: { "User-Agent": "Mozilla/5.0" } });
@@ -166,7 +191,10 @@ app.post("/api/v1/video-frame", rateLimit({ windowMs: 60_000, max: 30 }), (req, 
       } finally {
         try { fs.unlinkSync(tmp); } catch { /* ignore */ }
       }
-    } catch (e) { next(e instanceof FastPicError || e instanceof SsrfError ? e : new FastPicError(`video frame failed: ${e.message}`)); }
+    } catch (e) {
+      if (!(e instanceof FastPicError) && !(e instanceof SsrfError)) console.error("video frame failed:", e);
+      next(e instanceof FastPicError || e instanceof SsrfError ? e : new FastPicError("video frame failed — unsupported video, or the timestamp is past the end"));
+    }
   });
 });
 
@@ -212,14 +240,25 @@ app.post("/api/v1/delete", async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+app.use("/api", (_req, res) => {
+  res.status(404).json({ ok: false, error: "no such endpoint" });
+});
+
 app.use((err, _req, res, _next) => {
+  if (err && err.type === "entity.parse.failed") {
+    return res.status(400).json({ ok: false, error: "request body is not valid JSON" });
+  }
+  if (err && err.type === "entity.too.large") {
+    return res.status(413).json({ ok: false, error: "request body is too large" });
+  }
   if (err instanceof multer.MulterError) {
     if (err.code === "LIMIT_FILE_SIZE") return res.status(413).json({ ok: false, error: `file too big — fastpic limit is ${LIMITS.maxBytes / 1024 / 1024} MB per image` });
     if (err.code === "LIMIT_FILE_COUNT") return res.status(400).json({ ok: false, error: `max ${LIMITS.maxFiles} files per upload` });
     return res.status(400).json({ ok: false, error: err.message });
   }
   const status = err instanceof FastPicError ? err.status : err instanceof SsrfError ? err.status : 500;
-  res.status(status).json({ ok: false, error: err.message || "internal error" });
+  if (status === 500) console.error("unhandled error:", err);
+  res.status(status).json({ ok: false, error: status === 500 ? "internal error" : (err.message || "internal error") });
 });
 
-app.listen(PORT, () => console.log(`FastPicAPI 1.0.0 listening on :${PORT}`));
+app.listen(PORT, () => console.log(`FastPicAPI 1.2.1 listening on :${PORT}`));

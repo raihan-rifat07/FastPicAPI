@@ -31,7 +31,8 @@ a:hover{text-decoration:underline}
 
 /* ---- hero ---- */
 .hero{padding:84px 0 64px;position:relative;overflow:hidden}
-.hero-grid{display:grid;grid-template-columns:1.02fr .98fr;gap:48px;align-items:start}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:48px;align-items:start}
+.hero-grid>*{min-width:0}
 .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 18px}
 .hero h1{font-family:'Instrument Serif',Georgia,serif;font-size:clamp(48px,5.6vw,78px);font-weight:400;line-height:.98;margin:0 0 20px;letter-spacing:-.01em}
 .hero h1 em{font-style:italic;color:var(--blue)}
@@ -152,7 +153,7 @@ footer{margin-top:64px;border-top:1px solid var(--line);padding:28px 0 36px;colo
 .footer-inner{display:flex;flex-direction:column;gap:4px}
 
 @media (max-width:960px){
-  .hero-grid{grid-template-columns:1fr;gap:36px}
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:36px}
   .hero{padding:56px 0 44px}
   .features{grid-template-columns:repeat(2,1fr)}
 }
@@ -162,5 +163,11 @@ footer{margin-top:64px;border-top:1px solid var(--line);padding:28px 0 36px;colo
   .hero h1{font-size:46px}
   .features{grid-template-columns:1fr}
   .upload-card{padding:18px}
+  /* 4 nowrap mode tabs must fit a 390px card: the search trigger is
+     hidden on small screens so all four modes stay reachable */
+  .mode-search-tabs .gooey-search-tabs-bar{display:none}
+  .mode-search-tabs .gooey-search-tabs-right-slot{justify-items:stretch}
+  .mode-search-tabs .gooey-search-tabs-tabs-content{width:100%}
+  .mode-search-tabs .gooey-search-tabs-tab{font-size:12.5px;padding:0 4px;min-width:0}
   .picinfo img{max-width:100%}
 }

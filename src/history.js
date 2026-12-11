@@ -8,7 +8,8 @@ const MAX_ITEMS = 200;
 
 function read() {
   try {
-    return JSON.parse(fs.readFileSync(FILE, "utf8"));
+    const parsed = JSON.parse(fs.readFileSync(FILE, "utf8"));
+    return Array.isArray(parsed) ? parsed.filter((x) => x && typeof x.hash === "string") : [];
   } catch {
     return [];
   }
