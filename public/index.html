@@ -23,6 +23,22 @@
       <a href="#api">API</a>
     </nav>
     <div class="nav-right">
+      <div class="fx-wrap">
+        <button type="button" id="fx-gear" class="fx-gear" aria-label="Effects" aria-haspopup="true" aria-expanded="false" title="Effects">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <div id="fx-menu" class="fx-menu" role="menu" hidden>
+          <p class="fx-menu-title">Effects</p>
+          <label class="fx-opt"><input type="radio" name="fx-effect" value="off" checked> <span>Off</span></label>
+          <label class="fx-opt"><input type="radio" name="fx-effect" value="sakura"> <span>Sakura</span></label>
+          <label class="fx-opt"><input type="radio" name="fx-effect" value="snow"> <span>Snow</span></label>
+          <div class="fx-density">
+            <label for="fx-density">Density <output id="fx-density-value">50</output></label>
+            <input type="range" id="fx-density" min="20" max="100" step="1" value="50">
+          </div>
+          <p class="fx-reduced-note" id="fx-reduced-note" hidden>Animations are off because your system prefers reduced motion.</p>
+        </div>
+      </div>
       <span class="fp-lang"><a href="#" id="lang-en" class="fp-lang-cur">EN</a> · <a href="#" id="lang-ru" class="fp-lang-alt">RU</a></span>
       <a class="nav-cta" href="#upload" data-i18n="nav_cta">Upload an image</a>
     </div>

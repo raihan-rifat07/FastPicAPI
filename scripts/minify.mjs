@@ -25,6 +25,9 @@ const jsParts = [
   "dropzone/queue.js", // sequential queue state machine
   "dropzone/cloud.js", // cloud SVG + liquid level
   "dropzone/dropzone.js", // well + rows + pill component
+  "effects/engine.js", // zero-dep canvas particle loop (sakura/snow)
+  "effects/particles.js", // petal + flake spawn/step/draw
+  "effects/effects.js", // effect state, persistence, header toggle
   "app.js",
 ];
 const jsSrc = jsParts
@@ -34,7 +37,7 @@ const js = await minify(jsSrc, { compress: true, mangle: true, format: { comment
 if (js.error) throw js.error;
 fs.writeFileSync(path.join(outDir, "app.min.js"), js.code);
 
-const cssParts = ["styles.css", "dropzone/dropzone.css"];
+const cssParts = ["styles.css", "dropzone/dropzone.css", "effects.css"];
 const cssSrc = cssParts
   .map((p) => fs.readFileSync(path.join(root, "assets-src", "css", p), "utf8"))
   .join("\n");
