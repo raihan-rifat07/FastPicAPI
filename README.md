@@ -36,7 +36,6 @@
   <img src="https://img.shields.io/badge/Node.js-20-339933?style=flat-square&logo=node.js&logoColor=white" alt="Node.js">
   <img src="https://img.shields.io/badge/Express-4.21-000000?style=flat-square&logo=express&logoColor=white" alt="Express">
   <img src="https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="JavaScript">
-  <img src="https://img.shields.io/badge/Version-1.2.1-2f66ff?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/API%20key-not%20required-067647?style=flat-square" alt="No API key">
 </p>
 
@@ -54,9 +53,14 @@
 
 ## Screenshots
 
-![FastPicAPI](docs/banner.png)
+Fresh shots of the current UI, taken from a local run (2026-12-13).
 
-> No public live demo is confirmed for this project — the Render service for this repo was not reachable when the previous README was written (checked 2026-12-01). Run it locally or deploy it yourself with the steps in [Deployment](#deployment).
+![Upload — cloud dropzone, desktop](docs/screenshots/upload-1440.png)
+![Upload queue — file queued with size, desktop](docs/screenshots/upload-queue-1440.png)
+![Effects menu — Off / Sakura / Snow + density, desktop](docs/screenshots/effects-toggle-1440.png)
+![Sakura petals falling, desktop](docs/screenshots/effects-sakura-1440.png)
+![Snowfall, desktop](docs/screenshots/effects-snow-1440.png)
+![Upload — mobile](docs/screenshots/upload-360.png)
 
 ## Overview
 
@@ -85,11 +89,11 @@ Every upload returns direct links plus ready-to-paste BBCode, HTML and Markdown 
 
 | Feature | Details |
 |---|---|
-| Computer upload | Up to 30 images per request, drag-and-drop, per-file remove before upload |
+| Computer upload | Cloud dropzone, up to 30 images per request, drag-and-drop, per-file remove before upload, multi-file queue with real per-file progress (XHR) and retry |
 | URL upload | Up to 30 images imported directly from image URLs |
 | Formats | GIF, JPEG, PNG, WebP, BMP, AVIF, JXL |
 | Size limits | 25 MB per computer upload · 10 MB per URL upload |
-| Progress | Upload progress shown in the interface |
+| Progress | Real per-file progress from the actual upload (no simulated progress), with a status pill and per-file retry/remove |
 
 ### FastPic upload options
 
@@ -117,11 +121,20 @@ Every uploaded image returns a direct image URL, thumbnail URL, view page, previ
 | Hotlink warning | Dismissible warning for image hotlinking |
 | Bilingual UI | English / Russian toggle |
 
+### Appearance
+
+| Feature | Details |
+|---|---|
+| Canvas effects | Falling sakura petals or snowfall from the gear button in the header — Off / Sakura / Snow with a density slider (20–100 particles) |
+| Persistent choice | The effect and density are saved in the browser and restored on the next visit; off by default |
+| Respects the user | The animation pauses on a hidden tab and stays off when reduced motion is preferred; the canvas never blocks clicks |
+
 ## Architecture
 
 ```mermaid
 flowchart LR
-    UI["Web UI<br/>public/index.html<br/>uploader · screenshot · video frame · my uploads"]
+    UI["Web UI<br/>public/index.html<br/>cloud dropzone + queue · screenshot<br/>video frame · my uploads"]
+    FX["assets-src/js/effects/<br/>canvas engine + gear menu<br/>Off / Sakura / Snow · localStorage"]
     API["Express server<br/>server.js<br/>multer · JSON · static"]
     CORE["src/fastpic.js<br/>upload · parse · delete<br/>session + cookies"]
     CAP["src/capture.js<br/>headless Chrome<br/>FFmpeg"]
@@ -130,6 +143,7 @@ flowchart LR
     UP["fastpic.org<br/>guest upload protocol<br/>POST /uploadmulti<br/>POST /upload_copy"]
 
     UI --> API
+    UI --> FX
     API --> CORE
     API --> CAP
     API --> HIST
@@ -406,15 +420,22 @@ FastPicAPI/
 │   ├── favicon.svg      # Favicon
 │   └── vendor/          # Toast + search-tab UI components
 ├── assets-src/
-│   ├── js/app.js        # Frontend source (minified at build)
-│   └── css/styles.css   # Frontend styles (minified at build)
+│   ├── js/
+│   │   ├── app.js        # Frontend source (minified at build)
+│   │   ├── dropzone/     # Cloud dropzone + queue + real-progress upload
+│   │   └── effects/      # Canvas effects engine + gear menu
+│   └── css/
+│       ├── styles.css    # Frontend styles (minified at build)
+│       ├── dropzone/     # Dropzone styles
+│       └── effects.css   # Effects menu styles
 ├── scripts/
 │   └── minify.mjs       # Build-time minifier
 ├── test/
 │   ├── fastpic.test.js  # Parser, resolver + SSRF tests
 │   └── fixture-*.html   # Real captured FastPic pages
 ├── docs/
-│   └── banner.png       # README banner
+│   ├── banner.png       # README banner
+│   └── screenshots/     # Fresh UI screenshots
 ├── Dockerfile
 ├── render.yaml
 ├── package.json
@@ -463,6 +484,7 @@ npm test
 
 ## Changelog
 
+- **2026-12-13** — Cloud dropzone upload UI (multi-file queue, real progress) and canvas effects (sakura petals / snowfall with header toggle, persisted choice).
 - **v1.2.1** — SSRF guard for URL uploads (private-IP blocking, redirect re-validation, streaming size cap).
 - **v1.2.0** — Polished Sfile-style UI, sileo toasts, gooey search tabs.
 - **v1.1.0** — Polished Sfile-style UI (light bg, blue accent, serif hero).
@@ -480,7 +502,7 @@ No public roadmap is published yet. Suggestions and bug reports are welcome as G
 4. Run `npm test` before opening a pull request.
 5. Never commit credentials; the project needs none by design.
 
-## Legal & Attribution
+## Legal
 
 FastPicAPI is an independent client for FastPic.org's guest-upload workflow. It is not affiliated with or endorsed by FastPic.org.
 
