@@ -66,13 +66,10 @@
           <button type="button" id="switch_to_video" class="mode-tab" data-i18n="from_video">Video frame</button>
         </div>
 
-        <div id="dropzone" class="dropzone">
-          <input type="file" id="fileInput" accept="image/*" multiple>
-          <div class="dz-icon">↑</div>
-          <p class="dz-title" data-i18n="dz_title">Drop images here, or click to browse</p>
-          <p class="dz-sub" data-i18n="dz_sub">gif, jpeg, png, webp, bmp, avif, jxl · max 25 MB each</p>
-          <div id="fileList" class="file-list"></div>
-        </div>
+        <!-- FileUploadWeb dropzone (assets-src/js/dropzone/): cloud well,
+             file queue, per-file progress, retry + status pill. It renders
+             itself into this mount point and owns the file list. -->
+        <div id="dropzone"></div>
         <div id="urlInputs" class="url-inputs" style="display:none">
           <p id="textarea_msg" data-i18n="url_hint">Enter up to 30 links, one per line</p>
           <textarea id="urlTextarea" rows="4" placeholder="https://example.com/image.jpg"></textarea>

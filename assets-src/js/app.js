@@ -14,6 +14,7 @@ const I18N = {
     video_hint: "Pick a video file, or paste a direct video link — we grab one frame and upload it as an image.",
     video_at: "Frame at (seconds)",
     dz_title: "Drop images here, or click to browse", dz_sub: "gif, jpeg, png, webp, bmp, avif, jxl · max 25 MB each",
+    dz_browse: 'or <button type="button" class="fuw-browse" data-part="browse">browse</button> from your device',
     url_hint: "Enter up to 30 links, one per line",
     add_field: "[ add field ]", view_limits: "[ view limits ]", off_effects: "[ turn off all effects ]",
     limits_formats: "Supported formats:", limits_count: "Maximum number of files per upload:",
@@ -50,6 +51,7 @@ const I18N = {
     video_hint: "Выберите видеофайл или вставьте прямую ссылку на видео — мы возьмём один кадр и загрузим его как изображение.",
     video_at: "Кадр на (секундах)",
     dz_title: "Перетащите изображения сюда или нажмите для выбора", dz_sub: "gif, jpeg, png, webp, bmp, avif, jxl · до 25 МБ каждое",
+    dz_browse: 'или <button type="button" class="fuw-browse" data-part="browse">выберите</button> на устройстве',
     url_hint: "Введите до 30 ссылок, по одной в строке",
     add_field: "[ добавить поле ]", view_limits: "[ посмотреть ограничения ]", off_effects: "[ отключить все эффекты ]",
     limits_formats: "Поддерживаемые форматы:", limits_count: "Максимальное количество для одновременной загрузки:",
@@ -123,7 +125,6 @@ document.getElementById("hotlinkDismiss").onclick = () => {
 };
 
 let mode = "file"; // file | url | shot | video
-let files = [];
 let myItems = []; // last /api/v1/my payload — the search box filters this
 const $ = (s) => document.querySelector(s);
 const statusEl = $("#uploadStatus");
@@ -203,27 +204,33 @@ $("#add_field").onclick = (e) => {
   const inp = document.createElement("input");
   inp.type = "file"; inp.accept = "image/*";
   inp.style.cssText = "display:block;margin:8px auto";
-  inp.onchange = () => { if (inp.files[0]) { files.push(inp.files[0]); renderFiles(); } };
+  inp.onchange = () => { if (inp.files[0]) dropzone.addFiles([inp.files[0]]); };
   $("#dropzone").appendChild(inp);
 };
 
-// drag & drop
-const dz = $("#dropzone");
-["dragenter", "dragover"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
-["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("drag"); }));
-dz.addEventListener("drop", (e) => {
-  const dropped = [...(e.dataTransfer.files || [])].filter((f) => f.type.startsWith("image/"));
-  if (dropped.length) { files = files.concat(dropped); renderFiles(); }
+// ---- FileUploadWeb dropzone port (assets-src/js/dropzone/) ----
+// The component owns the file queue and uploads each file with real XHR
+// progress (POST /api/v1/upload). lastResults accumulates per-file results
+// so a Retry after a partial failure appends to the same results block.
+let lastResults = null;
+const dropzone = FastPicDropzone.mount("#dropzone", {
+  getOptions: () => options(),
+  onOverall: (p) => {
+    const prog = document.getElementById("progress");
+    if (prog && prog.style.display !== "none") {
+      document.getElementById("progressBar").style.width = `${30 + p * 60}%`;
+    }
+  },
+  onFileDone: (item) => {
+    if (!lastResults) lastResults = { ok: true, count: 0, items: [] };
+    if (!lastResults.items.some((i) => i.direct === item.direct)) {
+      lastResults.items.push(item);
+      lastResults.count = lastResults.items.length;
+    }
+    renderResults(lastResults, false);
+    setStatus(`Uploaded ${lastResults.count} image${lastResults.count > 1 ? "s" : ""}.`, "ok");
+  },
 });
-$("#fileInput").onchange = (e) => { files = [...e.target.files]; renderFiles(); };
-function renderFiles() {
-  const list = $("#fileList");
-  list.innerHTML = files.slice(0, 30).map((f, i) => `<div><span>${f.name} — ${(f.size / 1024).toFixed(1)} KB</span><button type="button" class="rm" data-i="${i}">✕</button></div>`).join("");
-  if (files.length > 30) list.innerHTML += `<div>Only the first 30 files will be uploaded.</div>`;
-  list.querySelectorAll(".rm").forEach((b) => {
-    b.onclick = (e) => { e.stopPropagation(); files.splice(Number(b.dataset.i), 1); renderFiles(); };
-  });
-}
 $("#limitsToggle").onclick = (e) => {
   e.preventDefault();
   const p = $("#uploadLimits");
@@ -261,7 +268,7 @@ function codeRow(label, value) {
   return `<label>${label}</label><div class="code-row"><input type="text" readonly value="${esc(value)}"><button class="btn-copy" data-copy="${esc(value)}">Copy</button></div>`;
 }
 
-function renderResults(data) {
+function renderResults(data, scroll = true) {
   const box = $("#results");
   box.innerHTML = data.items.map((it) => `
     <div class="picinfo">
@@ -300,7 +307,7 @@ function renderResults(data) {
   $("#summaryList").innerHTML = groups.filter(([, v]) => v).map(([name, v]) => `
     <li><b>${name}</b><textarea readonly onclick="this.select()">${esc(v)}</textarea></li>`).join("");
   $("#summaryLinks").style.display = "block";
-  $("#results").scrollIntoView({ behavior: "smooth" });
+  if (scroll) $("#results").scrollIntoView({ behavior: "smooth" });
 }
 
 $("#uploadButton").onclick = async () => {
@@ -347,13 +354,15 @@ $("#uploadButton").onclick = async () => {
         body: JSON.stringify({ urls, ...options() }),
       });
     } else {
-      if (!files.length) throw new Error("Choose at least one image file.");
-      const big = files.find((f) => f.size > 25 * 1024 * 1024);
-      if (big) throw new Error(`"${big.name}" is over the 25 MB limit.`);
-      const form = new FormData();
-      files.slice(0, 30).forEach((f) => form.append("file[]", f));
-      for (const [k, v] of Object.entries(options())) form.set(k, String(v));
-      res = await fetch("/api/v1/upload", { method: "POST", body: form });
+      // File mode: the dropzone uploads one file at a time with real XHR
+      // progress (see assets-src/js/dropzone/). A fresh click starts a
+      // fresh results block; per-file results stream in via onFileDone.
+      if (!dropzone.hasFiles()) throw new Error("Choose at least one image file.");
+      lastResults = null;
+      const data = await dropzone.uploadAll();
+      if (!data.count) throw new Error(data.failed[0] || "Upload failed");
+      lastResults = { ok: true, count: data.count, items: data.items };
+      res = { ok: true, json: async () => lastResults };
     }
     bar.style.width = "80%";
     const data = await res.json();
